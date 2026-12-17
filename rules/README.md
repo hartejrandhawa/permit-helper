@@ -37,7 +37,9 @@ For a given city and job type:
    conditions all hold decides the outcome. A rule with no `when` always matches.
    - A rule **fails** as soon as any condition on a known field is false.
    - If every known condition holds but some field is missing, evaluation stops and
-     the engine returns "need more information" listing that rule's missing fields.
+     the engine returns "need more information" listing that rule's missing fields,
+     plus the missing fields of every later rule that could still match, so the user
+     answers everything in one round instead of one question at a time.
      (It never assumes a value to get past the rule.)
 2. If no city rule matched, evaluate the same job type's `rules` in `ontario.yaml`
    the same way.
