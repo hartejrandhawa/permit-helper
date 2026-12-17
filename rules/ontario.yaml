@@ -1,0 +1,160 @@
+# Provincial baseline: Building Code Act, 1992 and the 2024 Ontario Building Code (O. Reg. 163/24).
+#
+# These rules are evaluated ONLY when the city file has no matching rule for the job
+# (see rules/README.md, "Evaluation order"). Checklist items here are added to every
+# city's checklist for the same job type when their condition holds.
+#
+# Article numbers: Division C Sentence 1.3.1.1.(6) is the 6th sentence of Article 1.3.1.1.
+# in the Compendium page (numbering confirmed from the page structure, 2026-12-17).
+
+jurisdiction: ontario
+
+notes:
+  - text: "Ontario's Building Code is the National Building Code of Canada 2020 as amended by the Ontario Amendments document dated October 1, 2026 (O. Reg. 163/24)."
+    sources:
+      - {source: ont-oreg-163-24, quote: "as amended by the document entitled “Ontario Amendments to the National Building Code of Canada 2020”, dated October 1, 2026"}
+
+disclaimer: >-
+  This is general information drawn from the official sources shown. It is not legal
+  advice. Confirm permit requirements with the city's building department before
+  starting work. Zoning by-law rules (setbacks, lot coverage, height) still apply even
+  when no building permit is needed.
+
+job_types:
+
+  accessory_structure:
+    rules:
+      - id: ont-acc-plumbing
+        when: {has_plumbing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area of ten square metres or less that contains plumbing"
+          - source: ont-bca
+            quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."
+        note: "Under the Building Code Act, a structure of any size that contains plumbing is a 'building', so section 8 requires a permit."
+
+      - id: ont-acc-shed-exempt
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {lte: 15}
+          storeys: {lte: 1}
+          attached_to_building: {eq: false}
+          storage_only: {eq: true}
+          has_plumbing: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - source: ont-obc-div-c-p1
+            quote: "A shed is exempt from the requirement to obtain a permit under section 8 of the Act and is exempt from compliance with this Code, provided that the shed,"
+          - source: ont-obc-div-c-p1
+            quote: "is not more than 15 m2 in gross area,"
+          - source: ont-obc-div-c-p1
+            quote: "is not more than one storey in building height,"
+          - source: ont-obc-div-c-p1
+            quote: "is not attached to a building or any other structure,"
+          - source: ont-obc-div-c-p1
+            quote: "is used only for storage purposes ancillary to a principal building on the lot, and"
+          - source: ont-obc-div-c-p1
+            quote: "does not have plumbing."
+        note: "OBC Division C, Sentence 1.3.1.1.(6)."
+
+      - id: ont-acc-over-10
+        when: {area_m2: {gt: 10}}
+        outcome: permit_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"
+          - source: ont-bca
+            quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."
+        note: "A structure over 10 m² is a 'building' under the Building Code Act, so section 8 requires a permit unless an exemption (such as the shed exemption) applies."
+
+      - id: ont-acc-10-or-less
+        when:
+          area_m2: {lte: 10}
+          attached_to_building: {eq: false}
+          has_plumbing: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"
+          - source: ont-bca
+            quote: "a structure occupying an area of ten square metres or less that contains plumbing"
+          - source: ont-obc-div-a-p1
+            quote: "The following structures are designated for the purposes of clause (d) of the definition of building in subsection 1 (1) of the Act:"
+        note: >-
+          Statutory-definition reading: a detached structure of 10 m² or less without plumbing
+          is not a 'building' under the Building Code Act (and sheds, gazebos and similar
+          structures are not on the designated-structures list in Division A 1.3.3.5.), so the
+          section 8 permit requirement does not apply. Used only when the city's own pages say
+          nothing about this size.
+
+  demolition:
+    rules:
+      - id: ont-demo-house
+        when: {demolition_target: {in: [whole_house, part_of_house]}}
+        outcome: permit_required
+        sources:
+          - source: ont-bca
+            quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."
+          - source: ont-bca
+            quote: "\"demolish\" means to do anything in the removal of a building or any material part thereof"
+
+      - id: ont-demo-accessory-building
+        when:
+          demolition_target: {eq: accessory_building}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"
+          - source: ont-bca
+            quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."
+
+      - id: ont-demo-accessory-plumbing
+        when:
+          demolition_target: {eq: accessory_building}
+          has_plumbing: {eq: true}
+        outcome: permit_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area of ten square metres or less that contains plumbing"
+          - source: ont-bca
+            quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."
+
+      - id: ont-demo-accessory-small
+        when:
+          demolition_target: {eq: accessory_building}
+          area_m2: {lte: 10}
+          has_plumbing: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - source: ont-bca
+            quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"
+          - source: ont-bca
+            quote: "\"demolish\" means to do anything in the removal of a building or any material part thereof"
+        note: >-
+          Statutory-definition reading: a structure of 10 m² or less without plumbing is not a
+          'building' under the Act, so the section 8 demolition permit requirement does not
+          apply. Used only when the city's own pages say nothing about this size.
+
+    checklist:
+      - id: ont-demo-engineer
+        item: "Professional engineer retained for general review during demolition"
+        when_any:
+          - {building_storeys: {gt: 3}}
+          - {area_m2: {gt: 600}}
+        sources:
+          - source: ont-obc-div-c-p1
+            quote: "The applicant for a permit respecting the demolition of a building shall retain a professional engineer to undertake the general review of the project during demolition, where,"
+          - source: ont-obc-div-c-p1
+            quote: "the building exceeds 3 storeys in building height or 600 m2 in building area,"
+        note: "OBC Division C, Sentence 1.2.2.3.(1). Other triggers (pre/post-tensioned members, demolition below adjacent footings, explosives or lasers) are not captured as job fields; confirm with the city."
+
+      - id: ont-demo-structural-description
+        item: "Description of the building's structural design characteristics and the method of demolition"
+        when_any:
+          - {building_storeys: {gt: 3}}
+          - {area_m2: {gt: 600}}
+        sources:
+          - source: ont-obc-div-c-p1
+            quote: "The application for a permit respecting the demolition of a building to which Sentence 1.2.2.3.(1) applies shall include descriptions of the structural design characteristics of the building and the method of demolition of the building."

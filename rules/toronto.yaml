@@ -1,0 +1,511 @@
+# City of Toronto: residential permit rules and application checklists.
+# Schema and evaluation order: rules/README.md. Sources: rules/sources.yaml.
+
+city: toronto
+display_name: Toronto
+
+notes:
+  - text: "Even if a building permit is not required, compliance with the Zoning Bylaw is required."
+    sources: [{source: tor-when-permit, quote: "Even if a building permit is not required, compliance with the Zoning Bylaw is required."}]
+  - text: "All drawings, reports and forms must be submitted as PDFs."
+    sources: [{source: tor-decks, quote: "All drawings, reports, and forms, including the completed Application for a Permit to Construct or Demolish, must be provided in a PDF format."}]
+
+job_types:
+
+  # ======================================================================= DECK
+  deck:
+    rules:
+      - id: tor-deck-height
+        when: {height_above_grade_m: {gt: 0.60}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Construct a deck more than 60 centimetres (24 inches) above ground"}
+
+      - id: tor-deck-enclose
+        when: {encloses_existing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "enclosing an existing deck, porch or patio of any size"}
+
+      - id: tor-deck-attached-low
+        when: {attached_to_building: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Construct an addition to an existing building, such as"}
+          - {source: tor-when-permit, quote: "solariums, porches, decks"}
+          - {source: tor-decks, quote: "Note: Some detached decks may not require a building permit"}
+          - {source: tor-when-permit, quote: "An uncovered platform (e.g. deck) provided:"}
+        conflict_note: >-
+          Toronto lists decks as an "addition to an existing building" (permit required) and says
+          only "some detached decks" may not need one, but its exemption for an uncovered platform
+          up to 60 cm does not mention attachment. Stricter reading applied: an attached deck needs
+          a permit at any height.
+
+      - id: tor-deck-covered-low
+        when: {covered: {eq: true}}
+        outcome: unclear
+        sources:
+          - {source: tor-when-permit, quote: "An uncovered platform (e.g. deck) provided:"}
+        unclear_reason: >-
+          Toronto's exemption covers only an uncovered platform. Its pages do not say whether a
+          detached, covered deck 60 cm or lower needs a permit.
+
+      - id: tor-deck-required-exit
+        when: {part_of_required_exit: {eq: true}}
+        outcome: unclear
+        sources:
+          - {source: tor-when-permit, quote: "it does not form part of an exit required under the building code; and"}
+        unclear_reason: >-
+          The low-deck exemption requires that the platform not form part of a required exit.
+          Toronto's pages do not state the outcome for a low deck that does.
+
+      - id: tor-deck-low-exempt
+        when:
+          height_above_grade_m: {lte: 0.60}
+          attached_to_building: {eq: false}
+          covered: {eq: false}
+          part_of_required_exit: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - {source: tor-when-permit, quote: "An uncovered platform (e.g. deck) provided:"}
+          - {source: tor-when-permit, quote: "its finished deck level is not more than 60 cm (24 inches) above the adjacent finished grade; and/or"}
+          - {source: tor-when-permit, quote: "it does not form part of an exit required under the building code; and"}
+          - {source: tor-when-permit, quote: "complies with the Zoning Bylaw."}
+        note: "The deck must still comply with the Zoning By-law."
+
+    checklist:
+      - id: tor-deck-application
+        item: "Application for a Permit to Construct or Demolish"
+        sources: [{source: tor-decks, quote: "Building permit application form required for all submissions"}]
+        note: "Deck and porch permits are applied for online through Toronto Building's Express web application portal."
+      - id: tor-deck-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: tor-decks, quote: "Required for all designers, except Engineers and Architects when applying for any Construction Permit."}]
+      - id: tor-deck-site-plan
+        item: "Survey or site plan (property lines, setbacks, zoning summary)"
+        sources:
+          - {source: tor-decks, quote: "Survey or site plan showing property lines, lot area, right-of-way or easements (referenced to a current survey)"}
+          - {source: tor-decks, quote: "Summary of permitted and proposed zoning provisions to include lot area, building area (GFA), coverage and grade elevations to confirm height."}
+      - id: tor-deck-footings
+        item: "Footing details"
+        sources: [{source: tor-decks, quote: "Details of footings, including footing size, spacing, depth, height above grade and frost protection details."}]
+      - id: tor-deck-framing
+        item: "Column and beam sizes, locations and spans"
+        sources: [{source: tor-decks, quote: "Sizes and locations of all columns; sizes, locations and spans of all beams."}]
+      - id: tor-deck-stairs
+        item: "Stair construction details"
+        situational: true
+        sources: [{source: tor-decks, quote: "Stair Construction Details, including height and depth of stair treads and headroom above stairs (where applicable)."}]
+        note: "Where the deck has stairs."
+      - id: tor-deck-guards
+        item: "Guard construction details"
+        sources: [{source: tor-decks, quote: "Guard Construction Details, including information about openings and climbability"}]
+      - id: tor-deck-tree
+        item: "Tree Declaration Form"
+        situational: true
+        sources: [{source: tor-decks, quote: "Required for all projects where there is a potential for damage to private or City trees."}]
+      - id: tor-deck-engineering
+        item: "Assumption of Responsibility for Engineering Content Form"
+        situational: true
+        sources: [{source: tor-decks, quote: "bear the seal of a professional engineer"}]
+        note: "Only where drawings bear a professional engineer's seal."
+
+  # ======================================================== ACCESSORY STRUCTURE
+  accessory_structure:
+    rules:
+      - id: tor-acc-attached
+        when: {attached_to_building: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "If you are constructing an accessory structure and it is attached to an existing building and/or has plumbing, regardless of its size, a building permit is required."}
+
+      - id: tor-acc-plumbing
+        when: {has_plumbing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "If you are constructing an accessory structure and it is attached to an existing building and/or has plumbing, regardless of its size, a building permit is required."}
+
+      - id: tor-acc-shed-over-15
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {gt: 15}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Construct a shed with an area of 15 square meters (161 square feet) or more."}
+
+      - id: tor-acc-shed-exactly-15
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {eq: 15}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Construct a shed with an area of 15 square meters (161 square feet) or more."}
+          - {source: tor-when-permit, quote: "is not more than 15 m2 in gross area,"}
+        conflict_note: >-
+          Toronto requires a permit for a shed of "15 square meters ... or more", while the Building
+          Code exemption it quotes covers a shed "not more than 15 m2". At exactly 15 m² the two
+          disagree; stricter reading applied.
+
+      - id: tor-acc-shed-exempt
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {lt: 15}
+          storeys: {lte: 1}
+          attached_to_building: {eq: false}
+          storage_only: {eq: true}
+          has_plumbing: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - {source: tor-when-permit, quote: "Sheds under 15 square metres in area, do not need a building permit."}
+          - {source: tor-when-permit, quote: "is not more than one storey in building height,"}
+          - {source: tor-when-permit, quote: "is not attached to a building or any other structure,"}
+          - {source: tor-when-permit, quote: "is used only for storage purposes ancillary to a principal building on the lot,"}
+          - {source: tor-when-permit, quote: "does not have plumbing."}
+        note: "The shed must still comply with the Zoning By-law."
+
+      - id: tor-acc-shed-not-exempt
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Sheds under 15 square metres in area, do not need a building permit."}
+          - {source: tor-when-permit, quote: "A shed is exempt from the requirement to obtain a permit under section 8 of the Act and is exempt from compliance with this Code, provided that the shed:"}
+          - {source: tor-when-permit, quote: "Construct an accessory structure larger than 10 square meters (107 square feet) in area, such as"}
+        conflict_note: >-
+          Toronto says sheds under 15 m² need no permit, but the exemption it relies on requires a
+          one-storey, storage-only shed. This shed does not meet those conditions and is over 10 m²,
+          the threshold Toronto uses for other accessory structures. Stricter reading applied.
+
+      - id: tor-acc-over-10
+        when: {area_m2: {gt: 10}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Construct an accessory structure larger than 10 square meters (107 square feet) in area, such as"}
+        note: "Toronto's examples: detached garage, workshop, carport, pool house or cabana."
+
+      # Detached structures of 10 m² or less without plumbing: Toronto's pages are silent,
+      # so the provincial baseline in ontario.yaml applies.
+
+    checklist:
+      - id: tor-acc-application
+        item: "Application for a Permit to Construct or Demolish"
+        sources: [{source: tor-accessory, quote: "Building permit application form required for all submissions"}]
+        note: "Accessory structure permits are applied for online through Toronto Building's Online Services."
+      - id: tor-acc-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: tor-accessory, quote: "Required for all designers, except Engineers and Architects when applying for any Construction Permit."}]
+      - id: tor-acc-site-plan
+        item: "Survey or site plan (property lines, setbacks, distance to other buildings, zoning summary, parking)"
+        sources:
+          - {source: tor-accessory, quote: "Survey or site plan showing property lines, lot area, right-of-way or easements (referenced to a current survey)"}
+          - {source: tor-accessory, quote: "Location of all existing and proposed buildings on the lot, setbacks to property lines, distance between proposed structure and other buildings on the lot."}
+          - {source: tor-accessory, quote: "Dimensions and locations of all required vehicle parking spaces and the driveway used to access the spaces(s)."}
+      - id: tor-acc-drawings
+        item: "Floor plans, elevations, sections and construction details (incl. concrete slab)"
+        sources: [{source: tor-accessory, quote: "Floor Plans, Elevations, Sections, Construction Details of the structure, including the details of the concrete floor slab, such as the concrete strength and re-enforcement proposed."}]
+      - id: tor-acc-assemblies
+        item: "Wall, floor and roof assembly specifications (typical wall section and roof detail)"
+        sources: [{source: tor-accessory, quote: "Building materials & specifications of all wall, floor, and roof assemblies with typical wall section and typical roof detail."}]
+      - id: tor-acc-guards
+        item: "Guard details including connection detail"
+        situational: true
+        sources: [{source: tor-accessory, quote: "Provide guard details including connection detail."}]
+        note: "Where the structure has guards."
+      - id: tor-acc-tree
+        item: "Tree Declaration Form"
+        situational: true
+        sources: [{source: tor-accessory, quote: "Required for all projects where there is a potential for damage to private or City trees."}]
+      - id: tor-acc-engineering
+        item: "Assumption of Responsibility for Engineering Content Form"
+        situational: true
+        sources: [{source: tor-accessory, quote: "bear the seal of a professional engineer"}]
+        note: "Only where drawings bear a professional engineer's seal."
+      - id: tor-acc-overhead-conductors
+        item: "Declaration Form - Overhead Electrical Conductors"
+        situational: true
+        sources: [{source: tor-accessory, quote: "submitted with every permit application for the construction of a new building or the construction of an addition to an existing building"}]
+        note: "The accessory guide lists this form but does not say whether it applies to accessory structures; confirm with Toronto Building."
+
+  # ==================================================================== BASEMENT
+  basement:
+    rules:
+      - id: tor-bsmt-new-unit
+        when: {creates_new_unit: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "adding a second suite"}
+          - {source: tor-suites, quote: "A common example of a secondary suite is a basement apartment."}
+
+      - id: tor-bsmt-structural
+        when: {structural_changes: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "structural or material alterations (as outlined in item 3)"}
+          - {source: tor-when-permit, quote: "adding or removing walls (i.e., changing room sizes and/or uses)"}
+
+      - id: tor-bsmt-openings
+        when: {new_exterior_opening: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "constructing a basement entrance"}
+          - {source: tor-when-permit, quote: "new windows or doors where there were none before"}
+          - {source: tor-when-permit, quote: "enlarging or relocating existing windows or doors"}
+
+      - id: tor-bsmt-plumbing
+        when: {new_plumbing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "installing or modifying heating and or plumbing systems"}
+
+      - id: tor-bsmt-hvac
+        when: {hvac_changes: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "installing or modifying heating and or plumbing systems"}
+
+      - id: tor-bsmt-excavation
+        when: {excavation_or_underpinning: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "excavating and/or constructing foundations"}
+          - {source: tor-when-permit, quote: "basement underpinning"}
+
+      - id: tor-bsmt-exempt
+        when:
+          creates_new_unit: {eq: false}
+          structural_changes: {eq: false}
+          new_exterior_opening: {eq: false}
+          new_plumbing: {eq: false}
+          hvac_changes: {eq: false}
+          excavation_or_underpinning: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - {source: tor-when-permit, quote: "Finishing a basement of a house, if:"}
+          - {source: tor-when-permit, quote: "the work does not include structural or material alterations"}
+          - {source: tor-when-permit, quote: "no additional dwelling unit(s) is (are) created (i.e. a second unit)"}
+          - {source: tor-when-permit, quote: "the work does not include the installation of new plumbing"}
+
+    checklist:
+      - id: tor-bsmt-application
+        item: "Application for a Permit to Construct or Demolish"
+        sources:
+          - {source: tor-interior, quote: "Building permit application form required for all submissions"}
+      - id: tor-bsmt-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources:
+          - {source: tor-interior, quote: "Required for all designers, except Engineers and Architects when applying for any Construction Permit."}
+      - id: tor-bsmt-rental-screening
+        item: "Rental Renovation Licence Screening Form"
+        sources:
+          - {source: tor-interior, quote: "Required to be submitted for all permits related to the repair or renovations of a residential unit"}
+      - id: tor-bsmt-floor-plans
+        item: "Floor plans for each level (uses of spaces, smoke and CO alarms, plumbing fixtures, structural framing)"
+        sources:
+          - {source: tor-interior, quote: "Fully dimensioned, for each level showing existing and proposed uses of all spaces, including location of smoke alarms and carbon monoxide detectors and all plumbing fixtures."}
+          - {source: tor-interior, quote: "Provide existing/proposed construction with foundation and exterior wall information, showing interior partitions and structural framing above."}
+      - id: tor-bsmt-sections
+        item: "Cross sections (assemblies, footing/foundation details, heights, stairs/guards/handrails)"
+        sources:
+          - {source: tor-interior, quote: "Cross section(s) to show existing/proposed building construction and specifications of all floor, wall and roof assemblies."}
+          - {source: tor-interior, quote: "Detail stairs, landings, guards and handrails."}
+      - id: tor-bsmt-construction-details
+        item: "Construction details and notes (assemblies, guard connection detail)"
+        sources:
+          - {source: tor-interior, quote: "Building materials and specifications of all wall, floor and roof assemblies with typical wall section and typical roof detail."}
+      - id: tor-bsmt-site-plan
+        item: "Site plan (property lines, setbacks, zoning summary, parking and landscaping)"
+        when_any:
+          - {creates_new_unit: {eq: true}}
+          - {new_exterior_opening: {eq: true}}
+        sources:
+          - {source: tor-interior, quote: "Where the proposed alterations include a new second suite, or where new openings are proposed, a site plan is required showing:"}
+          - {source: tor-suites, quote: "Survey or site plan showing property lines, lot area, right-of-way or easements (referenced to a current survey)"}
+      - id: tor-bsmt-plumbing-data-sheet
+        item: "Plumbing Data Sheet"
+        when: {new_plumbing: {eq: true}}
+        sources:
+          - {source: tor-interior, quote: "If your project includes a plumbing or drain and water-service elements, please submit a Plumbing Data Sheet (below) with your Building Permit application."}
+        note: "Plumbing drawings are generally not needed for one- and two-unit houses unless there is a reverse-sloped driveway."
+      - id: tor-bsmt-hvac-guide
+        item: "HVAC information per Toronto's Residential Mechanical (HVAC) Guide"
+        when: {hvac_changes: {eq: true}}
+        sources:
+          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement."}
+        note: "The HVAC guide itself was not reviewed for this tool; check it for the exact documents."
+      - id: tor-bsmt-engineering
+        item: "Assumption of Responsibility for Engineering Content Form"
+        situational: true
+        sources: [{source: tor-interior, quote: "bear the seal of a professional engineer"}]
+        note: "Only where drawings bear a professional engineer's seal."
+
+  # ========================================================= INTERIOR RENOVATION
+  interior_renovation:
+    rules:
+      - id: tor-int-walls
+        when: {scope_items: {contains_any: [structural_change, non_structural_partition_change]}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "adding or removing walls (i.e., changing room sizes and/or uses)"}
+
+      - id: tor-int-openings
+        when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "new windows or doors where there were none before"}
+          - {source: tor-when-permit, quote: "enlarging or relocating existing windows or doors"}
+
+      - id: tor-int-plumbing-hvac
+        when: {scope_items: {contains_any: [plumbing_add_or_relocate_fixture, hvac_alter_system_or_ducts]}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Install or modify heating and or plumbing systems"}
+
+      - id: tor-int-silent
+        when: {scope_items: {contains_any: [painting_or_decorating, flooring]}}
+        outcome: unclear
+        sources:
+          - {source: tor-when-permit, quote: "The following are examples of work which do not require a building permit and are not subject to the provisions of the building code."}
+        unclear_reason: >-
+          Toronto's permit pages do not mention painting, decorating or flooring, either as
+          needing a permit or as exempt.
+
+      - id: tor-int-exempt
+        when:
+          scope_items:
+            subset_of:
+              - plumbing_replace_fixture_same_location
+              - furnace_or_ac_like_for_like_replacement
+              - window_door_same_size_replacement
+              - cabinetry
+              - insulation
+        outcome: permit_not_required
+        sources:
+          - {source: tor-when-permit, quote: "Repairing and replacing plumbing fixtures"}
+          - {source: tor-when-permit, quote: "Replacing a furnace or boiler in a house"}
+          - {source: tor-when-permit, quote: "there is no change to the location or size of the window or door opening"}
+          - {source: tor-when-permit, quote: "Installation of cabinetry and millwork."}
+          - {source: tor-when-permit, quote: "Adding or replacing insulation"}
+        note: "Window/door replacement is exempt only if the opening's size, location and structural support are unchanged and no new exit is created."
+
+    checklist:
+      - id: tor-int-application
+        item: "Application for a Permit to Construct or Demolish"
+        sources: [{source: tor-interior, quote: "Building permit application form required for all submissions"}]
+      - id: tor-int-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: tor-interior, quote: "Required for all designers, except Engineers and Architects when applying for any Construction Permit."}]
+      - id: tor-int-rental-screening
+        item: "Rental Renovation Licence Screening Form"
+        sources: [{source: tor-interior, quote: "Required to be submitted for all permits related to the repair or renovations of a residential unit"}]
+      - id: tor-int-floor-plans
+        item: "Floor plans for each level (uses of spaces, smoke and CO alarms, plumbing fixtures, structural framing)"
+        sources:
+          - {source: tor-interior, quote: "Fully dimensioned, for each level showing existing and proposed uses of all spaces, including location of smoke alarms and carbon monoxide detectors and all plumbing fixtures."}
+      - id: tor-int-sections
+        item: "Cross sections (assemblies, footing/foundation details, heights, stairs/guards/handrails)"
+        sources:
+          - {source: tor-interior, quote: "Cross section(s) to show existing/proposed building construction and specifications of all floor, wall and roof assemblies."}
+      - id: tor-int-construction-details
+        item: "Construction details and notes (assemblies, guard connection detail)"
+        sources:
+          - {source: tor-interior, quote: "Building materials and specifications of all wall, floor and roof assemblies with typical wall section and typical roof detail."}
+      - id: tor-int-site-plan
+        item: "Site plan (property lines, setbacks, zoning summary)"
+        when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
+        sources:
+          - {source: tor-interior, quote: "Where the proposed alterations include a new second suite, or where new openings are proposed, a site plan is required showing:"}
+      - id: tor-int-plumbing-data-sheet
+        item: "Plumbing Data Sheet"
+        when: {scope_items: {contains_any: [plumbing_add_or_relocate_fixture]}}
+        sources:
+          - {source: tor-interior, quote: "If your project includes a plumbing or drain and water-service elements, please submit a Plumbing Data Sheet (below) with your Building Permit application."}
+      - id: tor-int-hvac
+        item: "HVAC information per Toronto's Residential Mechanical (HVAC) Guide"
+        when: {scope_items: {contains_any: [hvac_alter_system_or_ducts]}}
+        sources:
+          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement."}
+        note: "The HVAC guide itself was not reviewed for this tool; check it for the exact documents."
+      - id: tor-int-party-wall
+        item: "Permits for all properties sharing an affected party wall"
+        situational: true
+        sources:
+          - {source: tor-interior, quote: "If a party wall is involved in your project a building permit must be issued for all the properties separated by the party wall(s)."}
+      - id: tor-int-engineering
+        item: "Assumption of Responsibility for Engineering Content Form"
+        situational: true
+        sources: [{source: tor-interior, quote: "bear the seal of a professional engineer"}]
+        note: "Only where drawings bear a professional engineer's seal."
+
+  # ================================================================= DEMOLITION
+  demolition:
+    rules:
+      - id: tor-demo-house
+        when: {demolition_target: {in: [whole_house, part_of_house]}}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Demolish or remove all, or a portion of a building"}
+
+      - id: tor-demo-accessory
+        when:
+          demolition_target: {eq: accessory_building}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Demolish or remove all, or a portion of a building"}
+          - {source: ont-bca, quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"}
+        note: "An accessory structure over 10 m² is a 'building' under the Building Code Act."
+
+      # Accessory structures of 10 m² or less: Toronto's pages are silent; see ontario.yaml.
+
+    checklist:
+      - id: tor-demo-survey
+        item: "Survey or grading plan showing the house to be demolished, property lines and lot area"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources:
+          - {source: tor-demolition, quote: "Survey, or alternately a Grading Plan (referenced to a current survey), showing the size and location of the existing house to be demolished, as well as property lines and lot area."}
+      - id: tor-demo-application
+        item: "Application for a Permit to Construct or Demolish"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources: [{source: tor-demolition, quote: "Building Permit application form required for all submissions"}]
+        note: "Apply after the New House permit has been submitted."
+      - id: tor-demo-infill-notice
+        item: "Infill Public Notice Declaration Form"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources: [{source: tor-demolition, quote: "This is a declaration form to be submitted to Toronto Building in order for the Owner or authorised agent of the owner to request an electronic copy of the Residential Infill Public Notice"}]
+      - id: tor-demo-control-ack
+        item: "Owner's Acknowledgement of Demolition Control Conditions"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources: [{source: tor-demolition, quote: "Required when applying for a Demolition Permit to demolish a residential building/unit associated."}]
+      - id: tor-demo-road-damage
+        item: "Municipal Road Damage Form (damage deposit)"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources: [{source: tor-demolition, quote: "The applicant / owner is required to pay a damage deposit as a protection guarantee against damage to the curb, sidewalk, road, public laneway, boulevard and other services"}]
+      - id: tor-demo-schedule-1
+        item: "Schedule 1: Designer Information"
+        when:
+          demolition_target: {in: [whole_house, part_of_house]}
+          replacement_building_planned: {eq: true}
+        sources: [{source: tor-demolition, quote: "Required for all designers, except Engineers and Architects when applying for any Construction Permit."}]
+      - id: tor-demo-tree
+        item: "Tree Declaration Form"
+        situational: true
+        sources: [{source: tor-demolition, quote: "Required for all projects where there is a potential for damage to private or City trees."}]
+      - id: tor-demo-no-published-list
+        item: "Contact the Toronto Building district office: no published checklist for this demolition"
+        when_any:
+          - {replacement_building_planned: {eq: false}}
+          - {demolition_target: {eq: accessory_building}}
+        sources:
+          - {source: tor-demolition, quote: "This guide is only applicable if you are proposing a replacement building on the same site."}
+          - {source: tor-demolition, quote: "If you wish to apply for a permit to demolish a house where there will be no replacement building, please contact the district office responsible for the location of proposed demolition."}

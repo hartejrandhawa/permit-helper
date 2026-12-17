@@ -1,0 +1,395 @@
+# City of Mississauga: residential permit rules and application checklists.
+# Schema and evaluation order: rules/README.md. Sources: rules/sources.yaml.
+# Note: Mississauga's pages show no "last updated" date; see docs/research-gaps.md.
+
+city: mississauga
+display_name: Mississauga
+
+notes:
+  - text: "You will need to meet zoning regulations even if your project doesn't require a building permit."
+    sources: [{source: mis-when-permit, quote: "You will need to meet zoning regulations even if your project doesn't require a building permit."}]
+  - text: "Drawings must be PDFs (not secured/protected), one drawing per file."
+    sources:
+      - {source: mis-docs-index, quote: "Be saved as PDF files. Secure or protected PDFs will not be accepted."}
+      - {source: mis-docs-index, quote: "Upload each drawing as an individual file"}
+
+job_types:
+
+  # ======================================================================= DECK
+  deck:
+    rules:
+      - id: mis-deck-height
+        when: {height_above_grade_m: {gt: 0.61}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Deck greater than 0.61 metres (2 feet) high"}
+
+      - id: mis-deck-height-gap
+        when: {height_above_grade_m: {gte: 0.60}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Deck greater than 0.61 metres (2 feet) high"}
+          - {source: mis-when-permit, quote: "Deck less than 600 mm (2 feet) in height"}
+        conflict_note: >-
+          Mississauga requires a permit for a deck "greater than 0.61 metres (2 feet) high" and
+          exempts a deck "less than 600 mm (2 feet) in height". Heights from 600 mm to 610 mm fall
+          between the two; stricter reading applied.
+
+      - id: mis-deck-covered
+        when: {covered: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Porch that's covered"}
+          - {source: mis-when-permit, quote: "Deck less than 600 mm (2 feet) in height"}
+        conflict_note: >-
+          A covered low deck fits both "Porch that's covered" (permit required) and "Deck less than
+          600 mm (2 feet) in height" (no permit). Stricter reading applied.
+
+      - id: mis-deck-enclose
+        when: {encloses_existing: {eq: true}}
+        outcome: unclear
+        sources:
+          - {source: mis-when-permit, quote: "Most renovation, construction or demolition projects require a building permit."}
+        unclear_reason: "Mississauga's pages do not say whether enclosing an existing low deck or porch needs a permit."
+
+      - id: mis-deck-low
+        when: {height_above_grade_m: {lt: 0.60}}
+        outcome: permit_not_required
+        sources:
+          - {source: mis-when-permit, quote: "Deck less than 600 mm (2 feet) in height"}
+        note: >-
+          Mississauga's pages state only a height threshold for decks; they do not address attached
+          decks or deck area. Zoning rules still apply.
+
+    checklist:
+      - id: mis-deck-applicable-law
+        item: "Applicable Law Form"
+        sources: [{source: mis-docs-deck, quote: "For a deck, porch or balcony you'll need to submit:"}]
+      - id: mis-deck-schedule-1
+        item: "Schedule 1 Designer Information"
+        sources: [{source: mis-docs-deck, quote: "For a deck, porch or balcony you'll need to submit:"}]
+      - id: mis-deck-site-plan
+        item: "Site plan (metric scale, north arrow, property lines, existing and proposed structures, setbacks)"
+        sources:
+          - {source: mis-docs-deck, quote: "Dimensioned property lines"}
+          - {source: mis-docs-deck, quote: "Setbacks from all property lines to all new and existing structures"}
+      - id: mis-deck-site-stats
+        item: "Site statistics (lot area, frontage, lot coverage)"
+        sources: [{source: mis-docs-deck, quote: "Lot coverage (meters squared and percent)"}]
+      - id: mis-deck-floor-plan
+        item: "Floor plan with structural framing, soil bearing capacity and foundation specifications"
+        sources:
+          - {source: mis-docs-deck, quote: "Structural framing indicating the size, type, grade, spacing, direction of span and location of all structural members (joists, piers, beams, posts and lintels)"}
+          - {source: mis-docs-deck, quote: "Soil bearing capacity"}
+      - id: mis-deck-roof-plan
+        item: "Roof plan"
+        when: {covered: {eq: true}}
+        sources: [{source: mis-docs-deck, quote: "Roof plan (if applicable)"}]
+      - id: mis-deck-elevations
+        item: "Elevations for each side (grade, finished floor levels, guard heights)"
+        sources:
+          - {source: mis-docs-deck, quote: "Elevations are required for each side of the project."}
+          - {source: mis-docs-deck, quote: "Vertical dimension of guards"}
+
+  # ======================================================== ACCESSORY STRUCTURE
+  accessory_structure:
+    rules:
+      - id: mis-acc-plumbing
+        when: {has_plumbing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Shed greater than 15 square metres or any size that contains plumbing"}
+          - {source: mis-when-permit, quote: "Building or structure (other than a shed) greater than 10 square metres, or any size that contains plumbing"}
+
+      - id: mis-acc-garage
+        when: {accessory_kind: {eq: detached_garage}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Detached garage"}
+
+      - id: mis-acc-shed-over-15
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {gt: 15}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Shed greater than 15 square metres or any size that contains plumbing"}
+
+      - id: mis-acc-shed-exactly-15
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {eq: 15}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Shed greater than 15 square metres or any size that contains plumbing"}
+          - {source: mis-when-permit, quote: "Shed less than 15 square metres, one-storey tall, free-standing, doesn't contain plumbing and used for storage only"}
+          - {source: ont-obc-div-c-p1, quote: "is not more than 15 m2 in gross area,"}
+        conflict_note: >-
+          Mississauga requires a permit for a shed "greater than 15 square metres" and exempts one
+          "less than 15 square metres"; exactly 15 m² is in neither. The Building Code's shed
+          exemption covers sheds "not more than 15 m2". Stricter reading applied (per project
+          policy); confirm with the city.
+
+      - id: mis-acc-shed-exempt
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {lt: 15}
+          storeys: {lte: 1}
+          attached_to_building: {eq: false}
+          storage_only: {eq: true}
+          has_plumbing: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - {source: mis-when-permit, quote: "Shed less than 15 square metres, one-storey tall, free-standing, doesn't contain plumbing and used for storage only"}
+        note: "Zoning rules still apply."
+
+      - id: mis-acc-shed-not-exempt
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Shed less than 15 square metres, one-storey tall, free-standing, doesn't contain plumbing and used for storage only"}
+          - {source: mis-when-permit, quote: "Building or structure (other than a shed) greater than 10 square metres, or any size that contains plumbing"}
+        conflict_note: >-
+          This shed does not meet Mississauga's shed exemption (one storey, free-standing, storage
+          only), and is over the 10 m² threshold the city applies to other structures. Stricter
+          reading applied.
+
+      - id: mis-acc-gazebo-over-10
+        when:
+          accessory_kind: {eq: gazebo}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Gazebo greater than 10 square metres"}
+
+      - id: mis-acc-gazebo-small
+        when:
+          accessory_kind: {eq: gazebo}
+          area_m2: {lte: 10}
+        outcome: permit_not_required
+        sources:
+          - {source: mis-when-permit, quote: "Gazebo that's 10 square metres or less"}
+        note: "Zoning rules still apply."
+
+      - id: mis-acc-over-10
+        when: {area_m2: {gt: 10}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Building or structure (other than a shed) greater than 10 square metres, or any size that contains plumbing"}
+
+      # Structures of 10 m² or less (other than gazebos): Mississauga is silent; see ontario.yaml.
+      # Attached accessory structures of 10 m² or less: no source covers them -> unclear.
+
+    checklist:
+      - id: mis-acc-applicable-law
+        item: "Applicable Law Form"
+        sources: [{source: mis-docs-accessory, quote: "For accessory structures such as sheds, gazebos or detached garages, you'll need to submit:"}]
+      - id: mis-acc-schedule-1
+        item: "Schedule 1 Designer Information"
+        sources: [{source: mis-docs-accessory, quote: "For accessory structures such as sheds, gazebos or detached garages, you'll need to submit:"}]
+      - id: mis-acc-site-plan
+        item: "Site plan (property lines, existing and proposed structures, setbacks)"
+        sources: [{source: mis-docs-accessory, quote: "Setbacks from all property lines to all new structures"}]
+      - id: mis-acc-site-stats
+        item: "Site statistics (lot area, frontage, lot coverage)"
+        sources: [{source: mis-docs-accessory, quote: "Lot coverage (meters squared and percent)"}]
+      - id: mis-acc-driveway
+        item: "Driveway and walkway details (width, setback, surface)"
+        sources: [{source: mis-docs-accessory, quote: "Driveway setback to adjacent property line(s)"}]
+      - id: mis-acc-grading
+        item: "Established grade calculation"
+        sources: [{source: mis-docs-accessory, quote: "Established grade calculation"}]
+      - id: mis-acc-floor-plan
+        item: "Floor plan (rooms, dimensions, structural framing, floor drains and ventilation)"
+        sources: [{source: mis-docs-accessory, quote: "Floor drains and ventilation provisions"}]
+      - id: mis-acc-foundation-plan
+        item: "Foundation plan (soil bearing capacity, footings, slab)"
+        sources: [{source: mis-docs-accessory, quote: "Concrete slab and granular fill thickness and material specifications"}]
+      - id: mis-acc-roof-plan
+        item: "Roof plan (slopes, ventilation, rafters/joists/trusses)"
+        sources: [{source: mis-docs-accessory, quote: "Roof space ventilation"}]
+      - id: mis-acc-elevations
+        item: "Elevations for each side (heights to ridge and eaves, cladding, windows and doors)"
+        sources: [{source: mis-docs-accessory, quote: "Elevations are required for each side of the project."}]
+
+  # ==================================================================== BASEMENT
+  basement:
+    rules:
+      - id: mis-bsmt-new-unit
+        when: {creates_new_unit: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Basement apartment (also known as second unit)"}
+          - {source: mis-docs-aru, quote: "When converting existing space into a second, third or fourth unit, such as a basement apartment, you'll need to submit the following drawings and documents."}
+
+      - id: mis-bsmt-finish
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Finishing a basement to create rooms or living space"}
+
+    checklist:
+      # --- finish basement (no new unit)
+      - id: mis-bsmt-applicable-law
+        item: "Applicable Law Form"
+        sources:
+          - {source: mis-docs-basement, quote: "For a finished basement you'll need to submit:"}
+          - {source: mis-docs-aru, quote: "Applicable Law Form"}
+      - id: mis-bsmt-schedule-1
+        item: "Schedule 1 Designer Information"
+        sources:
+          - {source: mis-docs-basement, quote: "For a finished basement you'll need to submit:"}
+          - {source: mis-docs-aru, quote: "Schedule 1: Designer Information"}
+      - id: mis-bsmt-single-unit-letter
+        item: "Single Dwelling Unit Information Letter"
+        when: {creates_new_unit: {eq: false}}
+        sources: [{source: mis-docs-basement, quote: "For a finished basement you'll need to submit:"}]
+        note: "Listed on the finish-basement page; the page does not explain when it applies."
+      - id: mis-bsmt-site-plan
+        item: "Site plan (property lines, existing buildings, easements)"
+        sources:
+          - {source: mis-docs-basement, quote: "Dimensioned property lines"}
+          - {source: mis-docs-aru, quote: "Dimensioned property lines"}
+      - id: mis-bsmt-floor-plan
+        item: "Floor plan (walls to remain/demolish, structural framing, smoke and CO alarms, plumbing fixtures, air grilles)"
+        sources:
+          - {source: mis-docs-basement, quote: "Legend indicating which existing walls are to remain, which are to be demolished and which are proposed"}
+          - {source: mis-docs-basement, quote: "Location of required smoke alarms and carbon monoxide detectors"}
+          - {source: mis-docs-aru, quote: "Location of required smoke alarms and carbon monoxide detectors"}
+      # --- additional residential unit
+      - id: mis-bsmt-registration
+        item: "Application to Register a Second Unit"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: mis-docs-aru, quote: "Application to Register a Second Unit"}]
+      - id: mis-bsmt-water-pipe
+        item: "Water Service Pipe Sizing form"
+        situational: true
+        sources: [{source: mis-docs-aru, quote: "(for three or more units)"}]
+        note: "Only when the property will have three or more units."
+      - id: mis-bsmt-site-stats
+        item: "Site statistics (lot area, frontage, coverage, gross floor area, area of second unit)"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: mis-docs-aru, quote: "Area of second unit"}]
+      - id: mis-bsmt-driveway
+        item: "Driveway and walkway details"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: mis-docs-aru, quote: "Dimension of any walkway attachment width to driveway"}]
+      - id: mis-bsmt-cross-section
+        item: "Cross-section details"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: mis-docs-aru, quote: "Cross-section details"}]
+      - id: mis-bsmt-elevations
+        item: "Elevations"
+        when:
+          creates_new_unit: {eq: true}
+          new_exterior_opening: {eq: true}
+        sources: [{source: mis-docs-aru, quote: "Elevations (if exterior alterations are included)"}]
+
+  # ========================================================= INTERIOR RENOVATION
+  interior_renovation:
+    rules:
+      - id: mis-int-walls
+        when: {scope_items: {contains_any: [structural_change, non_structural_partition_change]}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Interior alterations"}
+          - {source: mis-interior-pdf, quote: "Should a building be altered materially or otherwise, it would constitute a deviation from the approved plans"}
+        note: "Mississauga's interior-alterations notice treats any alteration from the approved plans as needing a building permit."
+
+      - id: mis-int-openings
+        when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Doors – either adding a new door or increasing the size of an existing one"}
+          - {source: mis-when-permit, quote: "Windows – either new or increasing the size of an existing window"}
+
+      - id: mis-int-plumbing
+        when: {scope_items: {contains_any: [plumbing_add_or_relocate_fixture]}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Plumbing fixture like a sink, tub, toilet, or shower that's added, removed or relocated"}
+
+      - id: mis-int-hvac
+        when: {scope_items: {contains_any: [hvac_alter_system_or_ducts]}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Heating, ventilation and air conditioning (HVAC) system"}
+          - {source: mis-when-permit, quote: "Furnace ducts being altered"}
+
+      - id: mis-int-furnace
+        when: {scope_items: {contains_any: [furnace_or_ac_like_for_like_replacement]}}
+        outcome: unclear
+        sources:
+          - {source: mis-when-permit, quote: "Furnace replacement that's of a higher efficiency than existing"}
+        unclear_reason: >-
+          Mississauga requires a permit for a furnace replacement "of a higher efficiency than
+          existing"; replacing with equal efficiency, or replacing an air conditioner, is not
+          addressed. Tell us the new unit's efficiency or confirm with the city.
+
+      - id: mis-int-silent
+        when: {scope_items: {contains_any: [flooring, insulation]}}
+        outcome: unclear
+        sources:
+          - {source: mis-when-permit, quote: "Most renovation, construction or demolition projects require a building permit."}
+        unclear_reason: "Mississauga's permit pages do not mention flooring or insulation work."
+
+      - id: mis-int-exempt
+        when:
+          scope_items:
+            subset_of:
+              - plumbing_replace_fixture_same_location
+              - window_door_same_size_replacement
+              - cabinetry
+              - painting_or_decorating
+        outcome: permit_not_required
+        sources:
+          - {source: mis-when-permit, quote: "Plumbing fixture replacement in the same location, for example a sink, tub, toilet, or shower"}
+          - {source: mis-when-permit, quote: "Windows – replacing an existing one with the same size"}
+          - {source: mis-when-permit, quote: "Doors – replacing an existing one with the same size"}
+          - {source: mis-when-permit, quote: "Cabinetry or cupboards"}
+          - {source: mis-when-permit, quote: "Painting"}
+
+    checklist:
+      - id: mis-int-applicable-law
+        item: "Applicable Law Form"
+        sources: [{source: mis-docs-interior, quote: "For interior alterations to a residential home you'll need to submit:"}]
+      - id: mis-int-schedule-1
+        item: "Schedule 1 Designer Information"
+        sources: [{source: mis-docs-interior, quote: "For interior alterations to a residential home you'll need to submit:"}]
+      - id: mis-int-site-plan
+        item: "Site plan (property lines, existing buildings, easements)"
+        sources: [{source: mis-docs-interior, quote: "Dimensioned property lines"}]
+      - id: mis-int-floor-plan
+        item: "Floor plan (walls to remain/demolish, structural framing, smoke and CO alarms, plumbing fixtures, air grilles)"
+        sources:
+          - {source: mis-docs-interior, quote: "Legend indicating which existing walls are to remain, which are to be demolished and which are proposed"}
+          - {source: mis-docs-interior, quote: "Location of existing and proposed air supply and return grills"}
+
+  # ================================================================= DEMOLITION
+  demolition:
+    rules:
+      - id: mis-demo-house
+        when: {demolition_target: {in: [whole_house, part_of_house]}}
+        outcome: permit_required
+        sources:
+          - {source: mis-when-permit, quote: "Most renovation, construction or demolition projects require a building permit."}
+          - {source: mis-docs-demolition, quote: "To demolish a residential building you'll need to submit:"}
+          - {source: ont-bca, quote: "No person shall construct or demolish a building or cause a building to be constructed or demolished unless a permit has been issued therefor by the chief building official."}
+
+      # Accessory buildings: Mississauga is silent; see ontario.yaml.
+
+    checklist:
+      - id: mis-demo-applicable-law
+        item: "Applicable Law Form"
+        sources: [{source: mis-docs-demolition, quote: "To demolish a residential building you'll need to submit:"}]
+      - id: mis-demo-control-declaration
+        item: "Demolition Control Permit Declaration"
+        sources: [{source: mis-docs-demolition, quote: "Demolition Control Permit Declaration"}]
+        note: "The declaration PDF itself was not reviewed for this tool."
+      - id: mis-demo-schedule-1
+        item: "Schedule 1 Designer Information"
+        sources: [{source: mis-docs-demolition, quote: "To demolish a residential building you'll need to submit:"}]
+      - id: mis-demo-site-plan
+        item: "Site plan with buildings labelled 'to be demolished' or 'existing to remain'"
+        sources: [{source: mis-docs-demolition, quote: "Outline of all existing buildings labelled 'to be demolished' or 'existing to remain'"}]

@@ -1,0 +1,418 @@
+# City of Brampton: residential permit rules and application checklists.
+# Schema and evaluation order: rules/README.md. Sources: rules/sources.yaml.
+
+city: brampton
+display_name: Brampton
+
+notes:
+  - text: "The Application for a Permit to Construct or Demolish is completed in the Brampton Building Portal, not as a separate document."
+    sources: [{source: bra-pkg-deck, quote: "Application form “Permit to Construct or Demolish” (No longer required. Will be part of your Brampton Portal submission)"}]
+  - text: "The examples on Brampton's permit page are general guidance, not a complete list. If unsure, contact the Building Division before starting work."
+    sources:
+      - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list."}
+      - {source: bra-why-permit, quote: "If you are unsure whether your project requires a building permit, contact the City of Brampton Building Division before starting work."}
+
+job_types:
+
+  # ======================================================================= DECK
+  deck:
+    rules:
+      - id: bra-deck-height
+        when: {height_above_grade_m: {gte: 0.60}}
+        outcome: permit_required
+        sources:
+          - {source: bra-decks, quote: "A building permit is also required for any deck or porch that is 0.6 metres or more above the ground."}
+
+      - id: bra-deck-attached
+        when: {attached_to_building: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: bra-decks, quote: "A building permit is required for any deck or porch that is physically attached or anchored to your house."}
+
+      - id: bra-deck-enclose
+        when: {encloses_existing: {eq: true}}
+        outcome: unclear
+        sources:
+          - {source: bra-why-permit, quote: "constructing a new building or addition"}
+        unclear_reason: "Brampton's pages do not say whether enclosing an existing low, detached deck or porch needs a permit."
+
+      - id: bra-deck-low-detached
+        when:
+          height_above_grade_m: {lt: 0.60}
+          attached_to_building: {eq: false}
+        outcome: permit_not_required
+        sources:
+          - {source: bra-decks, quote: "A deck, porch or patio that is less than 0.6 metres (2 feet) above the ground and is not attached to the house"}
+          - {source: bra-decks, quote: "does not require a building permit."}
+          - {source: bra-why-permit, quote: "decks under 0.6 meters (2 feet) in height and not connected to a building."}
+        note: "The deck must still meet the Zoning By-law requirements for setbacks and permitted encroachments."
+
+    checklist:
+      - id: bra-deck-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: bra-pkg-deck, quote: "Schedule 1: Designer Information"}]
+      - id: bra-deck-applicable-law
+        item: "Applicable Law Checklist"
+        sources: [{source: bra-pkg-deck, quote: "Applicable Law Checklist"}]
+      - id: bra-deck-survey-site-plan
+        item: "Site plan and legal property survey (deck location, dimensions, setbacks)"
+        sources:
+          - {source: bra-pkg-deck, quote: "Site Plan and Legal Property Survey - showing the location and dimensions of the proposed deck and the setbacks to the lot line."}
+          - {source: bra-pkg-deck, quote: "A copy of a legal survey must accompany the site plan."}
+      - id: bra-deck-foundation
+        item: "Plan and section: foundation (pier location, depth, size, spacing)"
+        sources: [{source: bra-pkg-deck, quote: "provide location, depth, size and spacing of piers"}]
+      - id: bra-deck-framing
+        item: "Plan and section: framing (deck dimensions and height, beams, joists, decking)"
+        sources:
+          - {source: bra-pkg-deck, quote: "provide dimensions of deck and height from finished grade, provide beam material, size, location, spacing and method of attachment"}
+          - {source: bra-pkg-deck, quote: "provide joist material, size, spacing and dimension (span)"}
+          - {source: bra-pkg-deck, quote: "provide flooring (decking) material and size"}
+      - id: bra-deck-guards
+        item: "Guard, stair and handrail dimensions, material and details"
+        when: {height_above_grade_m: {gt: 0.6096}}
+        sources: [{source: bra-pkg-deck, quote: "if deck floor is more than 2’0” from finished grade, provide guard (rail), stair and handrail dimensions, material and detail"}]
+      - id: bra-deck-condo
+        item: "Notice of Permission to Construct (condominium common element)"
+        situational: true
+        sources: [{source: bra-pkg-deck, quote: "Where a permit is to be issued for construction within a common element of a registered condominium a Notice of Permission to Construct form"}]
+        note: "Only for work within a registered condominium's common element."
+
+  # ======================================================== ACCESSORY STRUCTURE
+  accessory_structure:
+    rules:
+      - id: bra-acc-attached
+        when: {attached_to_building: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "constructing a new building or addition"}
+        note: "A structure attached to the house is treated as an addition."
+
+      - id: bra-acc-plumbing
+        when: {has_plumbing: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "installing or altering plumbing"}
+          - {source: ont-obc-div-c-p1, quote: "does not have plumbing."}
+          - {source: ont-bca, quote: "a structure occupying an area of ten square metres or less that contains plumbing"}
+        conflict_note: >-
+          Brampton's shed thresholds are by area only, but Brampton requires a permit for
+          "installing or altering plumbing", the Building Code's shed exemption excludes sheds with
+          plumbing, and the Building Code Act treats any structure with plumbing as a building.
+          Stricter reading applied.
+
+      - id: bra-acc-shed-15-plus
+        when:
+          accessory_kind: {eq: shed}
+          storage_only: {eq: true}
+          area_m2: {gte: 15}
+        outcome: permit_required
+        sources:
+          - {source: bra-sheds, quote: "A Building Permit is required for storage sheds having an area of 15 square metres or greater."}
+
+      - id: bra-acc-shed-small
+        when:
+          accessory_kind: {eq: shed}
+          storage_only: {eq: true}
+          area_m2: {lt: 15}
+          storeys: {lte: 1}
+        outcome: permit_not_required
+        sources:
+          - {source: bra-why-permit, quote: "storage sheds under 15 square meters."}
+        note: >-
+          Zoning still applies. Brampton's zoning page sets limits such as: an individual accessory
+          structure cannot exceed 15 m², two structures may total no more than 20 m², at least
+          0.6 m from every property line, maximum height 3 m, rear yard only.
+
+      - id: bra-acc-shed-not-storage
+        when:
+          accessory_kind: {eq: shed}
+          area_m2: {gte: 10}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "storage sheds under 15 square meters."}
+          - {source: bra-sheds, quote: "A Building Permit is also required for any other type of accessory building (gazebos, pool change rooms, cabanas, etc.)"}
+          - {source: bra-sheds, quote: "having an area of 10 square metres or greater."}
+        conflict_note: >-
+          Brampton's exemption is for storage sheds under 15 m². This shed is not storage-only or is
+          more than one storey, so the 10 m² threshold for other accessory buildings is applied.
+          Stricter reading applied.
+
+      - id: bra-acc-other-10-plus
+        when: {area_m2: {gte: 10}}
+        outcome: permit_required
+        sources:
+          - {source: bra-sheds, quote: "A Building Permit is also required for any other type of accessory building (gazebos, pool change rooms, cabanas, etc.)"}
+          - {source: bra-sheds, quote: "having an area of 10 square metres or greater."}
+
+      # Detached structures under 10 m² without plumbing: Brampton is silent; see ontario.yaml.
+
+    checklist:
+      - id: bra-acc-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: bra-pkg-accessory, quote: "Schedule 1: Designer Information"}]
+      - id: bra-acc-applicable-law
+        item: "Applicable Law Checklist"
+        sources: [{source: bra-pkg-accessory, quote: "Applicable Law Checklist"}]
+      - id: bra-acc-survey-site-plan
+        item: "Legal property survey and site plan (location, dimensions, distance to property lines and other buildings)"
+        sources: [{source: bra-pkg-accessory, quote: "Legal Property Survey and a Site Plan showing the location of the proposed accessory building including dimensions and distance from property line(s) and other buildings"}]
+      - id: bra-acc-foundation
+        item: "Footing/foundation, slab or anchorage details"
+        sources: [{source: bra-pkg-accessory, quote: "footing and foundation constructions details, or concrete slab detail or alternate method of anchorage"}]
+      - id: bra-acc-construction
+        item: "Floor, wall and roof construction details and framing of openings"
+        sources: [{source: bra-pkg-accessory, quote: "floor (if provided), wall and roof construction details and framing of all openings (windows and doors)"}]
+      - id: bra-acc-cladding
+        item: "Wall cladding and roof covering details"
+        sources: [{source: bra-pkg-accessory, quote: "wall cladding and roof covering details"}]
+      - id: bra-acc-condo
+        item: "Notice of Permission to Construct (condominium common element)"
+        situational: true
+        sources: [{source: bra-pkg-accessory, quote: "Where a permit is to be issued for construction within a common element of a registered condominium a Notice of Permission to"}]
+        note: "Only for work within a registered condominium's common element."
+
+  # ==================================================================== BASEMENT
+  basement:
+    rules:
+      - id: bra-bsmt-new-unit
+        when: {creates_new_unit: {eq: true}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "creating or altering a dwelling unit"}
+          - {source: bra-pkg-two-unit, quote: "A second unit is not legal unless it has been registered with the City and any work has been approved and inspected by the City."}
+          - {source: bra-aru, quote: "All second units, third units, and garden suites must be registered with the City of Brampton to be considered legal."}
+        note: "Second units must also be registered with the City (registration fee $200.00; permit fee $1186.24 per the Feb 2026 guide)."
+
+      - id: bra-bsmt-finish
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "finishing or renovating a basement"}
+
+    checklist:
+      # --- shared
+      - id: bra-bsmt-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources:
+          - {source: bra-pkg-basement, quote: "Schedule 1: Designer Information"}
+          - {source: bra-pkg-two-unit, quote: "This form is required when someone other than an Architect or Licensed Professional Engineer is taking"}
+      - id: bra-bsmt-applicable-law
+        item: "Applicable Law Checklist"
+        sources:
+          - {source: bra-pkg-basement, quote: "Applicable Law Checklist"}
+          - {source: bra-pkg-two-unit, quote: "Applicable Law Checklist"}
+      # --- basement finish (no new unit)
+      - id: bra-bsmt-schedule-a
+        item: "Schedule \"A\" – Basement Finish Declaration"
+        when: {creates_new_unit: {eq: false}}
+        sources: [{source: bra-pkg-basement, quote: "Schedule “A” – Basement Finish Declaration"}]
+        note: "The owner certifies the finished basement will not be used as a separate dwelling unit."
+      - id: bra-bsmt-plans
+        item: "Plans to scale (room dimensions and uses, windows, construction details, plumbing fixtures, smoke alarms, supply/return registers, bathroom exhaust fan, 3-way stair light switch)"
+        when: {creates_new_unit: {eq: false}}
+        sources:
+          - {source: bra-pkg-basement, quote: "Set of plans drawn to scale which must include:"}
+          - {source: bra-pkg-basement, quote: "location of smoke alarms(s)"}
+          - {source: bra-pkg-basement, quote: "show the location of existing supply air registers and return air grilles and new supply air registers and return air grilles"}
+        note: "Brampton's basement-finish package is not to be used for a second unit."
+      # --- second unit
+      - id: bra-bsmt-water-pipe
+        item: "Water Pipe Sizing Data Sheet – Two Dwelling Units"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Water Pipe Sizing Data Sheet – Two Dwelling Units"}]
+      - id: bra-bsmt-legal-survey
+        item: "Legal survey"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "A legal survey must be included with the construction drawings."}]
+      - id: bra-bsmt-site-plan
+        item: "Fully dimensioned site plan"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Fully Dimensioned Site Plan"}]
+      - id: bra-bsmt-existing-floors
+        item: "Existing floor layouts with the use of each room"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Existing Floor Layouts"}]
+      - id: bra-bsmt-proposed-floors
+        item: "Proposed floor layouts (egress option, fire separations, HVAC outlets, plumbing fixtures, interconnected smoke alarms)"
+        when: {creates_new_unit: {eq: true}}
+        sources:
+          - {source: bra-pkg-two-unit, quote: "Proposed Floor Layouts"}
+          - {source: bra-pkg-two-unit, quote: "Show fire separations"}
+      - id: bra-bsmt-elevations
+        item: "Elevations showing second unit entrance and egress/exit windows"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Elevations showing Second Unit Entrance and Egress/Exit Windows"}]
+      - id: bra-bsmt-fire-sections
+        item: "Sections and wall/ceiling/fire separation construction details, incl. fire-rated door assemblies"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Sections and Wall/Ceiling/Fire Separation Construction Details including fire rated door"}]
+      - id: bra-bsmt-egress-windows
+        item: "Construction details of egress and escape windows"
+        when: {creates_new_unit: {eq: true}}
+        sources: [{source: bra-pkg-two-unit, quote: "Construction Details of Egress and Escape Windows"}]
+
+  # ========================================================= INTERIOR RENOVATION
+  interior_renovation:
+    rules:
+      - id: bra-int-structural
+        when: {scope_items: {contains_any: [structural_change]}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "constructing or altering structural components"}
+
+      - id: bra-int-openings
+        when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "door and window replacements that match the existing size."}
+          - {source: bra-why-permit, quote: "constructing or altering structural components"}
+          - {source: bra-pkg-alteration, quote: "Size, type (material), spacing and location of all structural members including beams, lintels, columns, joists, bearing walls and"}
+        conflict_note: >-
+          Brampton exempts only door and window replacements "that match the existing size". It does
+          not address new or enlarged openings directly, but these alter structural members such as
+          lintels, which Brampton lists as permit work. Stricter reading applied.
+
+      - id: bra-int-plumbing
+        when: {scope_items: {contains_any: [plumbing_add_or_relocate_fixture]}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "installing or altering plumbing"}
+
+      - id: bra-int-hvac
+        when: {scope_items: {contains_any: [hvac_alter_system_or_ducts]}}
+        outcome: permit_required
+        sources:
+          - {source: bra-why-permit, quote: "altering heating, ventilation or other regulated building systems"}
+
+      - id: bra-int-silent
+        when:
+          scope_items:
+            contains_any:
+              - non_structural_partition_change
+              - plumbing_replace_fixture_same_location
+              - flooring
+              - insulation
+        outcome: unclear
+        sources:
+          - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list."}
+        unclear_reason: >-
+          Brampton's permit page does not address non-structural partition walls, replacing plumbing
+          fixtures in the same location, flooring or insulation.
+
+      - id: bra-int-exempt
+        when:
+          scope_items:
+            subset_of:
+              - furnace_or_ac_like_for_like_replacement
+              - window_door_same_size_replacement
+              - cabinetry
+              - painting_or_decorating
+        outcome: permit_not_required
+        sources:
+          - {source: bra-why-permit, quote: "replace an existing forced air furnace or air conditioner where there are no alterations to the existing duct work"}
+          - {source: bra-why-permit, quote: "door and window replacements that match the existing size."}
+          - {source: bra-why-permit, quote: "install kitchen or bathroom cupboards without changes to the existing plumbing"}
+          - {source: bra-why-permit, quote: "paint or decorate rooms"}
+
+    checklist:
+      - id: bra-int-schedule-1
+        item: "Schedule 1: Designer Information"
+        sources: [{source: bra-pkg-alteration, quote: "Schedule 1: Designer Information"}]
+      - id: bra-int-applicable-law
+        item: "Applicable Law Checklist"
+        sources: [{source: bra-pkg-alteration, quote: "Applicable Law Checklist"}]
+      - id: bra-int-survey-site-plan
+        item: "Legal property survey and site plan (existing and proposed construction, setbacks)"
+        sources: [{source: bra-pkg-alteration, quote: "Legal Property Survey and a Site Plan"}]
+      - id: bra-int-floor-plans
+        item: "Floor plans (room dimensions and uses, structural members, assemblies, plumbing fixtures)"
+        sources:
+          - {source: bra-pkg-alteration, quote: "Size, type (material), spacing and location of all structural members including beams, lintels, columns, joists, bearing walls and"}
+          - {source: bra-pkg-alteration, quote: "Location of all plumbing fixtures"}
+      - id: bra-int-elevations
+        item: "Elevations for each side of the house"
+        when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
+        sources: [{source: bra-pkg-alteration, quote: "Provide floor plans for each level, elevations for each side of the house and sections where necessary."}]
+        note: "The package asks for elevations and sections as part of the architectural plans; for interior-only work, confirm which are needed."
+      - id: bra-int-sections
+        item: "Sections (footing/foundation, floor, wall and roof construction)"
+        situational: true
+        sources: [{source: bra-pkg-alteration, quote: "Provide floor plans for each level, elevations for each side of the house and sections where necessary."}]
+        note: "Where necessary for the work shown."
+      - id: bra-int-hvac-calcs
+        item: "Heat loss and ventilation calculations and heating system floor plan"
+        when: {scope_items: {contains_any: [hvac_alter_system_or_ducts]}}
+        sources:
+          - {source: bra-pkg-alteration, quote: "Provide a copy of heat loss and ventilation calculations."}
+          - {source: bra-pkg-alteration, quote: "Provide a copy of a heating system floor plan showing the location and size of new ductwork"}
+
+  # ================================================================= DEMOLITION
+  demolition:
+    rules:
+      - id: bra-demo-house
+        when: {demolition_target: {eq: whole_house}}
+        outcome: permit_required
+        sources:
+          - {source: bra-pkg-demolition, quote: "It is an offence, under the Planning Act, to demolish a residential property without first obtaining a permit."}
+          - {source: bra-demolitions, quote: "Demolition of residential properties in the City of Brampton is regulated by City of Brampton, By-law No. 203-99, Section 33 of the Planning Act"}
+        note: >-
+          Brampton issues a residential demolition permit only if one of these applies: an unsafe
+          condition (signed and sealed engineer's report), an application for a replacement dwelling,
+          a draft-approved plan of subdivision with an executed pre-servicing agreement, or an
+          approved rezoning/site plan. Permit fee $444.85 (April 2026 package).
+
+      - id: bra-demo-accessory
+        when:
+          demolition_target: {eq: accessory_building}
+          area_m2: {gt: 10}
+        outcome: permit_required
+        sources:
+          - {source: bra-pkg-demolition, quote: "the demolition of any other detached or accessory buildings on the same property are subject to the Building Code Act"}
+          - {source: ont-bca, quote: "a structure occupying an area greater than ten square metres consisting of a wall, roof and floor or any of them"}
+        note: "Accessory buildings need a separate application and permit fee from the house."
+
+      # Part of a house, and accessory structures of 10 m² or less: see ontario.yaml.
+
+    checklist:
+      - id: bra-demo-application
+        item: "Residential Demolition Permit application form"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "Residential Demolition Permit application form"}]
+      - id: bra-demo-building-data
+        item: "Supporting Documentation Building Data form"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "Supporting Documentation Building Data form"}]
+      - id: bra-demo-applicable-law
+        item: "Applicable Law Checklist"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "Applicable Law Checklist"}]
+      - id: bra-demo-financial
+        item: "Financial Contribution Form (C-2)"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "Financial Contribution Form (C-2)"}]
+      - id: bra-demo-photo
+        item: "Recent colour photograph of the front façade (8.5\"x11\")"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "A colour copy of a recent photograph of the front façade of the residential property to be demolished (8.5”x11”)"}]
+      - id: bra-demo-survey
+        item: "Existing property survey designating the building(s) to be demolished (8.5\"x14\")"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "A copy of the existing property survey indicating title of plan, north arrow, street(s) abutting the property"}]
+      - id: bra-demo-replacement-proof
+        item: "Copy of the permit application for the replacement dwelling unit"
+        when:
+          demolition_target: {eq: whole_house}
+          replacement_building_planned: {eq: true}
+        sources: [{source: bra-pkg-demolition, quote: "COPY OF PERMIT APPLICATION FOR REPLACEMENT DWELLING UNIT"}]
+      - id: bra-demo-other-proof
+        item: "Proof of a qualifying condition: engineer's unsafe-condition report, draft plan approval + pre-servicing agreement, or site plan approval"
+        when:
+          demolition_target: {eq: whole_house}
+          replacement_building_planned: {eq: false}
+        sources:
+          - {source: bra-pkg-demolition, quote: "An application for the demolition of a residential dwelling will only be accepted and issued upon meeting one of the following"}
+          - {source: bra-pkg-demolition, quote: "Verification to the Chief Building Official that an unsafe condition exists by providing a signed and sealed report from a"}
+      - id: bra-demo-separate-application
+        item: "Separate demolition application and fee for the accessory building (Brampton publishes no separate checklist)"
+        when: {demolition_target: {eq: accessory_building}}
+        sources: [{source: bra-pkg-demolition, quote: "will require the submission of a separate application and permit fee for the detached buildings."}]
