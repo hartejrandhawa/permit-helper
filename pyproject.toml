@@ -1,0 +1,27 @@
+[project]
+name = "permit-helper"
+version = "0.1.0"
+description = "Tells GTA contractors whether a residential job needs a building permit, using rules sourced from official city pages."
+authors = [
+    { name = "Hartej Randhawa", email = "HartejR03@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+]
+
+[project.scripts]
+permit-helper = "permit_helper.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
