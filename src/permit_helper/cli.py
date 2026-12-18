@@ -1,10 +1,15 @@
-"""Command-line access to the rules engine, for trying it out without the LLM.
+"""Command-line access to permit-helper.
 
-uv run permit-helper toronto deck height_above_grade_m=0.9 attached_to_building=false
-uv run permit-helper brampton interior_renovation scope_items=cabinetry,painting_or_decorating
+Describe a job in plain English (Claude extracts the facts, the engine decides):
+    uv run permit-helper ask "Building a 10x12 ft storage shed in Brampton, no plumbing"
+
+Or give the facts yourself (no LLM involved):
+    uv run permit-helper toronto deck height_above_grade_m=0.9 attached_to_building=false
+    uv run permit-helper brampton interior_renovation scope_items=cabinetry,painting_or_decorating
 """
 
 import argparse
+import os
 import sys
 from typing import Any
 
@@ -12,6 +17,7 @@ from pydantic import ValidationError
 
 from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
+from permit_helper.intake import DEFAULT_MODEL, Assessment, IntakeError, assess
 from permit_helper.rules import RuleBook, RulesError
 
 VERDICT_TEXT = {
@@ -69,7 +75,85 @@ def format_decision(d: Decision) -> str:
     return "\n".join(lines)
 
 
+def format_assessment(a: Assessment) -> str:
+    intake, lines = a.intake, []
+    if intake.facts:
+        lines.append("Understood from your description:")
+        for f in intake.facts:
+            value = ", ".join(f.value) if isinstance(f.value, list) else f.value
+            stated = f" (you said {f.stated_as})" if f.stated_as else ""
+            lines.append(f'  {f.field} = {value}{stated}   <- "{f.evidence}"')
+    if intake.rejected:
+        lines.append("Not used (the engine will ask instead):")
+        for r in intake.rejected:
+            lines.append(f'  {r.field}: {r.reason}   <- "{r.evidence}"')
+    for job in intake.other_jobs:
+        lines.append(f"Also mentioned, check it separately: {job}")
+    if a.decision is None:
+        lines.append(f"CAN'T ASSESS: {intake.cannot_assess}")
+    else:
+        lines.append("")
+        lines.append(format_decision(a.decision))
+    return "\n".join(lines)
+
+
+def ask_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="permit-helper ask",
+        description="Describe a residential job in plain English.",
+    )
+    parser.add_argument("description", help="the job, in your own words")
+    parser.add_argument(
+        "--model",
+        default=os.environ.get("PERMIT_HELPER_MODEL", DEFAULT_MODEL),
+        help=f"Claude model for extraction (default {DEFAULT_MODEL})",
+    )
+    args = parser.parse_args(argv)
+
+    import anthropic  # imported here so the rules-only CLI needs no API setup
+
+    try:
+        book = RuleBook.load()
+        result = assess(args.description, anthropic.Anthropic(), book, args.model)
+    except RulesError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    except IntakeError as exc:
+        print(f"Couldn't read the description: {exc}", file=sys.stderr)
+        return 1
+    except anthropic.AuthenticationError:
+        print(
+            "No working Claude credentials. Run `ant auth login`, "
+            "or set ANTHROPIC_API_KEY.",
+            file=sys.stderr,
+        )
+        return 1
+    except anthropic.RateLimitError:
+        print("Rate limited by the Claude API. Try again shortly.", file=sys.stderr)
+        return 1
+    except anthropic.APIStatusError as exc:
+        print(f"Claude API error ({exc.status_code}): {exc.message}", file=sys.stderr)
+        return 1
+    except anthropic.APIConnectionError:
+        print("Couldn't reach the Claude API. Check your connection.", file=sys.stderr)
+        return 1
+    except anthropic.AnthropicError as exc:  # e.g. no credentials found at all
+        print(
+            f"Claude API error: {exc}\n"
+            "If you haven't set up credentials: run `ant auth login`, "
+            "or set ANTHROPIC_API_KEY.",
+            file=sys.stderr,
+        )
+        return 1
+    print(format_assessment(result))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ask"]:
+        return ask_main(argv[1:])
+
     parser = argparse.ArgumentParser(
         prog="permit-helper",
         description="Check whether a residential job needs a building permit.",
