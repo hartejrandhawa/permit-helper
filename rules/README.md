@@ -88,6 +88,25 @@ checklist:
 Checklist items whose condition can't be evaluated (missing field) are shown as
 "may be required if …" rather than dropped.
 
+## Recognising documents in a package (`documents.yaml`, M3)
+
+`documents.yaml` is the package checker's own heuristic layer, not city data: the
+city files say *which* documents are needed, this file says *how to spot them* in
+uploaded PDFs.
+
+- `kinds`: a document type (site plan, Schedule 1, elevations …) with
+  case-insensitive regex `patterns`, matched against each PDF's text layer and its
+  file name.
+- `items`: every checklist item id, mapped to the kind that satisfies it, a list of
+  kinds that must all be present (e.g. `[survey, site_plan]`), or `manual` when no
+  PDF can show it (e.g. "contact the district office").
+
+The loader rejects an unmapped checklist item, a stale id, an unknown kind or a bad
+regex. Results are `found` (with file, page and the matching words as evidence),
+`partly_found`, `not_found` or `check_manually`. Only "required" items count as
+missing. It is a presence check, not a plan review: it can tell that an elevation is
+there, not that every side is drawn or that it is correct.
+
 ## City-level notes
 
 Each city file may have a top-level `notes:` list (`text` + `sources`) for
