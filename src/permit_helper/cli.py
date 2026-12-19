@@ -3,6 +3,9 @@
 Describe a job in plain English (Claude extracts the facts, the engine decides):
     uv run permit-helper ask "Building a 10x12 ft storage shed in Brampton, no plumbing"
 
+Check an application package (PDFs) against the job's checklist:
+    uv run permit-helper package toronto deck height_above_grade_m=0.9 --pdf plans.pdf --pdf forms.pdf
+
 Or give the facts yourself (no LLM involved):
     uv run permit-helper toronto deck height_above_grade_m=0.9 attached_to_building=false
     uv run permit-helper brampton interior_renovation scope_items=cabinetry,painting_or_decorating
@@ -11,6 +14,7 @@ Or give the facts yourself (no LLM involved):
 import argparse
 import os
 import sys
+from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
@@ -18,6 +22,12 @@ from pydantic import ValidationError
 from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
 from permit_helper.intake import DEFAULT_MODEL, Assessment, IntakeError, assess
+from permit_helper.package import (
+    DocumentRules,
+    PackageReport,
+    check_package,
+    read_pdf,
+)
 from permit_helper.rules import RuleBook, RulesError
 
 VERDICT_TEXT = {
@@ -149,28 +159,112 @@ def ask_main(argv: list[str]) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv[1:] if argv is None else argv
-    if argv[:1] == ["ask"]:
-        return ask_main(argv[1:])
+RESULT_TEXT = {
+    "found": "found",
+    "partly_found": "PARTLY FOUND",
+    "not_found": "NOT FOUND",
+    "check_manually": "check yourself",
+}
 
-    parser = argparse.ArgumentParser(
-        prog="permit-helper",
-        description="Check whether a residential job needs a building permit.",
+
+def format_package_report(report: PackageReport) -> str:
+    lines = ["Files:"]
+    for f in report.files:
+        state = f"NOT CHECKED: {f.problem}" if f.problem else f"{f.pages} page(s)"
+        lines.append(f"  {f.name}: {state}")
+        lines.extend(f"    warning: {w}" for w in f.warnings)
+    if report.message:
+        lines.append(report.message)
+        return "\n".join(lines)
+    lines.append("Checklist:")
+    for item in report.items:
+        need = "required" if item.status is ChecklistStatus.REQUIRED else "may be required"
+        lines.append(f"  [{RESULT_TEXT[item.result]}] {item.item} ({need})")
+        for kind in item.found:
+            for ev in kind.evidence:
+                where = "file name" if ev.page is None else f"page {ev.page}"
+                lines.append(f'      {kind.label}: {ev.file}, {where}: "{ev.text}"')
+        if item.missing and item.found:
+            lines.append(f"      not found: {', '.join(item.missing)}")
+    missing = report.missing_required
+    lines.append(
+        f"{len(missing)} required item(s) not found."
+        if missing
+        else "Every required item that can be checked from the PDFs was found."
     )
+    lines.append(
+        "This checks that documents appear to be present, not that they are "
+        "complete or correct. Confirm with the city before submitting."
+    )
+    return "\n".join(lines)
+
+
+def parse_facts(parser: argparse.ArgumentParser, raw_facts: list[str]) -> dict[str, Any]:
+    facts: dict[str, Any] = {}
+    for fact in raw_facts:
+        field, sep, raw = fact.partition("=")
+        if not sep:
+            parser.error(f"expected field=value, got {fact!r}")
+        facts[field] = parse_value(field, raw)
+    return facts
+
+
+def job_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("city", choices=[c.value for c in City])
     parser.add_argument("job_type", choices=[j.value for j in JobType])
     parser.add_argument(
         "facts", nargs="*", metavar="field=value", help="job facts, e.g. area_m2=12"
     )
-    args = parser.parse_args(argv)
 
-    facts: dict[str, Any] = {}
-    for fact in args.facts:
-        field, sep, raw = fact.partition("=")
-        if not sep:
-            parser.error(f"expected field=value, got {fact!r}")
-        facts[field] = parse_value(field, raw)
+
+def package_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="permit-helper package",
+        description="Check an application package (PDFs) against the job's checklist.",
+    )
+    job_arguments(parser)
+    parser.add_argument(
+        "--pdf", action="append", required=True, type=Path, metavar="FILE",
+        help="a PDF in the package (repeat for each file)",
+    )
+    args = parser.parse_args(argv)
+    facts = parse_facts(parser, args.facts)
+    try:
+        book = RuleBook.load()
+        docs = DocumentRules.load(book)
+        job = Job(city=args.city, job_type=args.job_type, fields=JobFields(**facts))
+    except (RulesError, ValidationError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    files = []
+    for path in args.pdf:
+        try:
+            files.append(read_pdf(path.name, path.read_bytes()))
+        except OSError as exc:
+            print(f"Couldn't open {path}: {exc.strerror}", file=sys.stderr)
+            return 2
+    decision = decide(book, job)
+    if decision.verdict is Verdict.NEEDS_MORE_INFO:
+        print(format_decision(decision))
+        print()
+    print(format_package_report(check_package(decision, files, docs)))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ask"]:
+        return ask_main(argv[1:])
+    if argv[:1] == ["package"]:
+        return package_main(argv[1:])
+
+    parser = argparse.ArgumentParser(
+        prog="permit-helper",
+        description="Check whether a residential job needs a building permit.",
+    )
+    job_arguments(parser)
+    args = parser.parse_args(argv)
+    facts = parse_facts(parser, args.facts)
 
     try:
         book = RuleBook.load()

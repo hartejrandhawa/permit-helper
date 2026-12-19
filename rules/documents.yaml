@@ -1,0 +1,336 @@
+# How the package checker recognises each checklist item in an uploaded PDF package.
+#
+# This file is the checker's own heuristic layer. It is NOT from the cities: the
+# city files say which documents are needed; this file says how to spot them.
+#
+# kinds:     a type of document, with regex patterns. Patterns are matched,
+#            case-insensitively, against each PDF's text (whitespace collapsed to
+#            single spaces) and against its file name (with _ - . read as spaces).
+#            A kind is "found" if any pattern matches; the report shows where, so a
+#            person can confirm it.
+# items:     every checklist item id in rules/*.yaml, mapped to the kind that
+#            satisfies it, a list of kinds that are all needed, or `manual` when no
+#            PDF can show it (e.g. "contact the district office").
+#
+# The loader rejects an unmapped checklist item, an unknown kind or a bad regex.
+
+kinds:
+  application_form:
+    label: Permit application form
+    patterns:
+      - application for a permit to construct or demolish
+      - (building|demolition) permit application
+      - permit application form
+  schedule_1:
+    label: "Schedule 1: Designer Information"
+    patterns:
+      - schedule 1\b
+      - designer information
+  applicable_law:
+    label: Applicable Law form or checklist
+    patterns:
+      - applicable law
+  site_plan:
+    label: Site plan
+    patterns:
+      - site plan
+      - plot plan
+  survey:
+    label: Property survey
+    patterns:
+      - \bsurvey\b
+      - surveyor'?s real property report
+  site_statistics:
+    label: Site statistics
+    patterns:
+      - site statistics
+      - site stats
+      - lot coverage
+  driveway:
+    label: Driveway and walkway details
+    patterns:
+      - driveway
+  established_grade:
+    label: Established grade calculation
+    patterns:
+      - established grade
+      - average grade
+  floor_plan:
+    label: Floor plan
+    patterns:
+      - floor plans?
+      - floor layouts?
+  foundation:
+    label: Foundation or footing details
+    patterns:
+      - foundation
+      - footings?
+      - \bpiers?\b
+  roof_plan:
+    label: Roof plan
+    patterns:
+      - roof plan
+  elevations:
+    label: Elevations
+    patterns:
+      - \belevations?\b
+  sections:
+    label: Cross sections
+    patterns:
+      - cross[- ]?sections?
+      - (wall|building|typical) sections?
+      - section [a-z0-9]-[a-z0-9]
+  construction_details:
+    label: Construction details and assemblies
+    patterns:
+      - construction details?
+      - typical details?
+      - assembl(y|ies)
+  framing:
+    label: Framing (beams, joists, columns)
+    patterns:
+      - framing
+      - joists?
+      - \bbeams?\b
+  stairs:
+    label: Stair details
+    patterns:
+      - \bstairs?\b
+  guards:
+    label: Guard details
+    patterns:
+      - \bguards?\b
+      - guardrails?
+  cladding:
+    label: Cladding and roof covering
+    patterns:
+      - cladding
+      - siding
+      - roof(ing)? covering
+      - shingles?
+  hvac:
+    label: HVAC design or heat-loss calculations
+    patterns:
+      - \bhvac\b
+      - heat loss
+      - heat gain
+      - duct (design|layout)
+      - residential mechanical
+  egress_windows:
+    label: Egress window details
+    patterns:
+      - egress
+      - escape windows?
+  fire_separation:
+    label: Fire separation details
+    patterns:
+      - fire separations?
+      - fire[- ]rat(ed|ing)
+  engineering_responsibility:
+    label: Assumption of Responsibility for Engineering Content form
+    patterns:
+      - assumption of responsibility
+  tree_declaration:
+    label: Tree Declaration form
+    patterns:
+      - tree declaration
+  rental_screening:
+    label: Rental Renovation Licence Screening form
+    patterns:
+      - rental renovation licen[cs]e
+  plumbing_data_sheet:
+    label: Plumbing Data Sheet
+    patterns:
+      - plumbing data sheet
+  water_pipe_sizing:
+    label: Water pipe sizing form
+    patterns:
+      - water (service )?pipe sizing
+  overhead_conductors:
+    label: Overhead electrical conductors declaration
+    patterns:
+      - overhead (electrical )?conductors?
+  infill_notice:
+    label: Infill Public Notice Declaration
+    patterns:
+      - infill public notice
+  demolition_control:
+    label: Demolition control form
+    patterns:
+      - demolition control
+  road_damage:
+    label: Municipal Road Damage form
+    patterns:
+      - road damage
+  structural_demolition_description:
+    label: Structural description and method of demolition
+    patterns:
+      - (method|sequence) of demolition
+      - demolition (method|sequence|procedure)
+  basement_finish_declaration:
+    label: 'Schedule "A": Basement Finish Declaration'
+    patterns:
+      - basement finish declaration
+      - schedule "?a"?\b
+  second_unit_registration:
+    label: Second unit registration application
+    patterns:
+      - regist(er|ration of) a second unit
+      - second unit registration
+  single_unit_letter:
+    label: Single Dwelling Unit Information Letter
+    patterns:
+      - single dwelling unit information
+  condo_permission:
+    label: Notice of Permission to Construct (condominium)
+    patterns:
+      - notice of permission to construct
+  building_data:
+    label: Supporting Documentation Building Data form
+    patterns:
+      - building data
+  financial_contribution:
+    label: Financial Contribution form
+    patterns:
+      - financial contribution
+  photograph:
+    label: Photograph
+    patterns:
+      - \bphoto(graph)?s?\b
+      - fa[cç]ade
+
+items:
+  # Ontario (merged into every city's demolition checklist)
+  ont-demo-engineer: manual  # a retained engineer is a fact, not a drawing
+  ont-demo-structural-description: structural_demolition_description
+
+  # Toronto
+  tor-deck-application: application_form
+  tor-deck-schedule-1: schedule_1
+  tor-deck-site-plan: site_plan
+  tor-deck-footings: foundation
+  tor-deck-framing: framing
+  tor-deck-stairs: stairs
+  tor-deck-guards: guards
+  tor-deck-tree: tree_declaration
+  tor-deck-engineering: engineering_responsibility
+  tor-acc-application: application_form
+  tor-acc-schedule-1: schedule_1
+  tor-acc-site-plan: site_plan
+  tor-acc-drawings: [floor_plan, elevations, sections, construction_details]
+  tor-acc-assemblies: construction_details
+  tor-acc-guards: guards
+  tor-acc-tree: tree_declaration
+  tor-acc-engineering: engineering_responsibility
+  tor-acc-overhead-conductors: overhead_conductors
+  tor-bsmt-application: application_form
+  tor-bsmt-schedule-1: schedule_1
+  tor-bsmt-rental-screening: rental_screening
+  tor-bsmt-floor-plans: floor_plan
+  tor-bsmt-sections: sections
+  tor-bsmt-construction-details: construction_details
+  tor-bsmt-site-plan: site_plan
+  tor-bsmt-plumbing-data-sheet: plumbing_data_sheet
+  tor-bsmt-hvac-guide: hvac
+  tor-bsmt-engineering: engineering_responsibility
+  tor-int-application: application_form
+  tor-int-schedule-1: schedule_1
+  tor-int-rental-screening: rental_screening
+  tor-int-floor-plans: floor_plan
+  tor-int-sections: sections
+  tor-int-construction-details: construction_details
+  tor-int-site-plan: site_plan
+  tor-int-plumbing-data-sheet: plumbing_data_sheet
+  tor-int-hvac: hvac
+  tor-int-party-wall: manual  # permits for neighbouring properties
+  tor-int-engineering: engineering_responsibility
+  tor-demo-survey: [survey, site_plan]
+  tor-demo-application: application_form
+  tor-demo-infill-notice: infill_notice
+  tor-demo-control-ack: demolition_control
+  tor-demo-road-damage: road_damage
+  tor-demo-schedule-1: schedule_1
+  tor-demo-tree: tree_declaration
+  tor-demo-no-published-list: manual  # contact the district office
+
+  # Mississauga
+  mis-deck-applicable-law: applicable_law
+  mis-deck-schedule-1: schedule_1
+  mis-deck-site-plan: site_plan
+  mis-deck-site-stats: site_statistics
+  mis-deck-floor-plan: floor_plan
+  mis-deck-roof-plan: roof_plan
+  mis-deck-elevations: elevations
+  mis-acc-applicable-law: applicable_law
+  mis-acc-schedule-1: schedule_1
+  mis-acc-site-plan: site_plan
+  mis-acc-site-stats: site_statistics
+  mis-acc-driveway: driveway
+  mis-acc-grading: established_grade
+  mis-acc-floor-plan: floor_plan
+  mis-acc-foundation-plan: foundation
+  mis-acc-roof-plan: roof_plan
+  mis-acc-elevations: elevations
+  mis-bsmt-applicable-law: applicable_law
+  mis-bsmt-schedule-1: schedule_1
+  mis-bsmt-single-unit-letter: single_unit_letter
+  mis-bsmt-site-plan: site_plan
+  mis-bsmt-floor-plan: floor_plan
+  mis-bsmt-registration: second_unit_registration
+  mis-bsmt-water-pipe: water_pipe_sizing
+  mis-bsmt-site-stats: site_statistics
+  mis-bsmt-driveway: driveway
+  mis-bsmt-cross-section: sections
+  mis-bsmt-elevations: elevations
+  mis-int-applicable-law: applicable_law
+  mis-int-schedule-1: schedule_1
+  mis-int-site-plan: site_plan
+  mis-int-floor-plan: floor_plan
+  mis-demo-applicable-law: applicable_law
+  mis-demo-control-declaration: demolition_control
+  mis-demo-schedule-1: schedule_1
+  mis-demo-site-plan: site_plan
+
+  # Brampton
+  bra-deck-schedule-1: schedule_1
+  bra-deck-applicable-law: applicable_law
+  bra-deck-survey-site-plan: [survey, site_plan]
+  bra-deck-foundation: foundation
+  bra-deck-framing: framing
+  bra-deck-guards: [guards, stairs]
+  bra-deck-condo: condo_permission
+  bra-acc-schedule-1: schedule_1
+  bra-acc-applicable-law: applicable_law
+  bra-acc-survey-site-plan: [survey, site_plan]
+  bra-acc-foundation: foundation
+  bra-acc-construction: [construction_details, framing]
+  bra-acc-cladding: cladding
+  bra-acc-condo: condo_permission
+  bra-bsmt-schedule-1: schedule_1
+  bra-bsmt-applicable-law: applicable_law
+  bra-bsmt-schedule-a: basement_finish_declaration
+  bra-bsmt-plans: floor_plan
+  bra-bsmt-water-pipe: water_pipe_sizing
+  bra-bsmt-legal-survey: survey
+  bra-bsmt-site-plan: site_plan
+  bra-bsmt-existing-floors: floor_plan
+  bra-bsmt-proposed-floors: floor_plan
+  bra-bsmt-elevations: elevations
+  bra-bsmt-fire-sections: [sections, fire_separation]
+  bra-bsmt-egress-windows: egress_windows
+  bra-int-schedule-1: schedule_1
+  bra-int-applicable-law: applicable_law
+  bra-int-survey-site-plan: [survey, site_plan]
+  bra-int-floor-plans: floor_plan
+  bra-int-elevations: elevations
+  bra-int-sections: sections
+  bra-int-hvac-calcs: hvac
+  bra-demo-application: application_form
+  bra-demo-building-data: building_data
+  bra-demo-applicable-law: applicable_law
+  bra-demo-financial: financial_contribution
+  bra-demo-photo: photograph
+  bra-demo-survey: survey
+  bra-demo-replacement-proof: manual  # the other permit's application; indistinguishable from this one
+  bra-demo-other-proof: manual  # one of several possible approvals or reports
+  bra-demo-separate-application: manual  # a separate application, not part of this package
