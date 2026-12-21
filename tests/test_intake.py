@@ -27,6 +27,7 @@ from permit_helper.intake import (
     FALLBACK_BETA,
     MAX_DESCRIPTION_CHARS,
     SYSTEM_PROMPT,
+    CredentialsError,
     Extraction,
     IntakeError,
     Measurement,
@@ -527,3 +528,49 @@ def test_cli_ask_reports_missing_credentials(monkeypatch, capsys):
     monkeypatch.setattr(anthropic, "Anthropic", no_credentials)
     assert cli.main(["ask", "a deck"]) == 1
     assert "ant auth login" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- no credentials
+
+
+def no_credentials_env(monkeypatch, tmp_path):
+    for name in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "ANTHROPIC_PROFILE",
+        "ANTHROPIC_FEDERATION_RULE_ID",
+        "ANTHROPIC_IDENTITY_TOKEN",
+        "ANTHROPIC_IDENTITY_TOKEN_FILE",
+        "XDG_CONFIG_HOME",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("HOME", str(tmp_path))  # no `ant auth login` profile either
+
+
+def test_real_sdk_without_credentials_raises_credentials_error(book, monkeypatch, tmp_path):
+    """Regression: the SDK raises a bare TypeError (not an API error) when it finds
+    no credentials. The dead base_url guarantees no request could ever leave."""
+    no_credentials_env(monkeypatch, tmp_path)
+    client = anthropic.Anthropic(base_url="http://127.0.0.1:9", max_retries=0)
+    with pytest.raises(CredentialsError, match="ant auth login"):
+        assess("A deck in Toronto", client, book)
+
+
+def test_other_type_errors_are_not_disguised(book):
+    class Broken(FakeClient):
+        def _parse(self, **kwargs):
+            raise TypeError("unexpected keyword argument 'fallbacks'")
+
+    with pytest.raises(TypeError, match="fallbacks"):
+        assess("A deck", Broken(ex()), book)
+
+
+def test_cli_ask_without_credentials_gives_a_clear_message(monkeypatch, tmp_path, capsys):
+    no_credentials_env(monkeypatch, tmp_path)
+    real = anthropic.Anthropic
+    monkeypatch.setattr(
+        anthropic, "Anthropic", lambda: real(base_url="http://127.0.0.1:9", max_retries=0)
+    )
+    assert cli.main(["ask", "A deck in Toronto"]) == 1
+    err = capsys.readouterr().err
+    assert "No Claude credentials found" in err and "Traceback" not in err

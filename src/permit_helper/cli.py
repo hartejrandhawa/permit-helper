@@ -21,7 +21,13 @@ from pydantic import ValidationError
 
 from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
-from permit_helper.intake import DEFAULT_MODEL, Assessment, IntakeError, assess
+from permit_helper.intake import (
+    DEFAULT_MODEL,
+    Assessment,
+    CredentialsError,
+    IntakeError,
+    assess,
+)
 from permit_helper.package import (
     DocumentRules,
     PackageReport,
@@ -128,6 +134,9 @@ def ask_main(argv: list[str]) -> int:
     except RulesError as exc:
         print(exc, file=sys.stderr)
         return 2
+    except CredentialsError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     except IntakeError as exc:
         print(f"Couldn't read the description: {exc}", file=sys.stderr)
         return 1

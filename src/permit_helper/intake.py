@@ -207,6 +207,10 @@ class IntakeError(Exception):
     """Claude didn't return a usable extraction (refusal, truncation, bad output)."""
 
 
+class CredentialsError(IntakeError):
+    """No Claude credentials are set up, so the request was never sent."""
+
+
 class MessagesClient(Protocol):
     """The slice of `anthropic.Anthropic` this module uses, so tests can fake it."""
 
@@ -224,7 +228,28 @@ def extract(
 ) -> tuple[Extraction, str]:
     """Ask Claude for the facts in `description`. Returns the extraction and the
     model that produced it (which differs from `model` if a fallback ran)."""
-    response = client.beta.messages.parse(
+    try:
+        response = _send(client, description, model)
+    except TypeError as exc:
+        # With no credentials at all, the SDK raises TypeError before sending,
+        # not one of its API errors. Only that case is turned into a clear message.
+        if "authentication method" in str(exc):
+            raise CredentialsError(
+                "No Claude credentials found. Run `ant auth login`, "
+                "or set ANTHROPIC_API_KEY."
+            ) from exc
+        raise
+    if response.stop_reason == "refusal":
+        raise IntakeError("The model declined to process this description.")
+    if response.stop_reason == "max_tokens":
+        raise IntakeError("The model's answer was cut off before it finished.")
+    if response.parsed_output is None:
+        raise IntakeError("The model's answer didn't match the expected format.")
+    return response.parsed_output, response.model
+
+
+def _send(client: MessagesClient, description: str, model: str) -> Any:
+    return client.beta.messages.parse(
         model=model,
         max_tokens=16000,
         system=SYSTEM_PROMPT,
@@ -241,13 +266,6 @@ def extract(
         betas=[FALLBACK_BETA],
         fallbacks="default",
     )
-    if response.stop_reason == "refusal":
-        raise IntakeError("The model declined to process this description.")
-    if response.stop_reason == "max_tokens":
-        raise IntakeError("The model's answer was cut off before it finished.")
-    if response.parsed_output is None:
-        raise IntakeError("The model's answer didn't match the expected format.")
-    return response.parsed_output, response.model
 
 
 def assess(
