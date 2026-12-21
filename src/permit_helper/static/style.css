@@ -1,0 +1,254 @@
+:root {
+  --ink: #1d2327;
+  --muted: #5b6770;
+  --line: #d9dee2;
+  --paper: #fbfaf7;
+  --card: #ffffff;
+  --accent: #1f5f8b;
+  --required: #9a3412;
+  --required-bg: #fff1e8;
+  --ok: #166534;
+  --ok-bg: #ecfdf3;
+  --unclear: #854d0e;
+  --unclear-bg: #fef9e7;
+  --info: #1e40af;
+  --info-bg: #eef4ff;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+header,
+main,
+footer {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+header {
+  padding-top: 2.5rem;
+}
+h1 {
+  font-size: 1.9rem;
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+.lede {
+  color: var(--muted);
+  margin-top: 0;
+}
+
+section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1.25rem 1.25rem 1.4rem;
+  margin: 1.25rem 0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 0.75rem;
+}
+.row label {
+  margin: 0;
+}
+textarea,
+select,
+input[type="number"] {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.45rem 0.55rem;
+  background: #fff;
+}
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+input[type="number"] {
+  width: 7rem;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+button:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 1px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+details {
+  margin-top: 1rem;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.error {
+  color: var(--required);
+  font-weight: 600;
+}
+
+.verdict {
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+}
+.verdict .title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+.verdict p {
+  margin: 0.35rem 0 0;
+}
+.verdict.permit_required {
+  background: var(--required-bg);
+  color: var(--required);
+}
+.verdict.permit_not_required {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.verdict.unclear {
+  background: var(--unclear-bg);
+  color: var(--unclear);
+}
+.verdict.needs_more_info,
+.verdict.cannot_assess {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.verdict .meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+ul.plain {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+ul.plain > li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+ul.plain > li:first-child {
+  border-top: 0;
+}
+q,
+.quote {
+  color: var(--muted);
+  font-style: italic;
+}
+.small {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chip {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  margin-right: 0.45rem;
+  vertical-align: 1px;
+}
+.chip.required,
+.chip.not_found,
+.chip.partly_found {
+  background: var(--required-bg);
+  color: var(--required);
+}
+.chip.may_be_required,
+.chip.check_manually {
+  background: var(--unclear-bg);
+  color: var(--unclear);
+}
+.chip.found {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.question {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.question:first-child {
+  border-top: 0;
+}
+.question .controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+.question .controls label {
+  font-weight: 400;
+  margin: 0;
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+footer {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding-bottom: 2.5rem;
+}
+a {
+  color: var(--accent);
+}

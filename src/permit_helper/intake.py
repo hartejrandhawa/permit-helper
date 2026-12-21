@@ -492,6 +492,15 @@ def _measurement_problem(m: Measurement) -> str | None:
     return None
 
 
+def to_metric(value: float, unit: str) -> float:
+    """A length in metres or an area in square metres, converted exactly.
+    Shared with the web form, so typed-in answers convert the same way."""
+    factor = LENGTH_TO_M.get(unit) or AREA_TO_M2.get(unit)
+    if factor is None:
+        raise ValueError(f"unknown unit {unit!r}")
+    return _convert(value, factor)
+
+
 def _convert(value: float, factor: Decimal) -> float:
     return _round(Decimal(str(value)) * factor)
 
