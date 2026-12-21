@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>permit-helper</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>permit-helper</h1>
+    <p class="lede">Does this residential job need a building permit in
+      <strong>Toronto</strong>, <strong>Mississauga</strong> or <strong>Brampton</strong>?
+      Every answer comes from official city and Ontario sources, shown with each result.</p>
+  </header>
+
+  <main>
+    <section id="describe" aria-labelledby="describe-title">
+      <h2 id="describe-title">1. Describe the job</h2>
+      <form id="describe-form">
+        <label for="description">In your own words: what, where and how big</label>
+        <textarea id="description" name="description" rows="4" maxlength="4000" required
+          placeholder="e.g. Building a 10x12 ft storage shed in Brampton, no plumbing, not attached to the house"></textarea>
+        <div class="actions">
+          <button type="submit">Check</button>
+          <span class="hint">Claude reads your description and pulls out the facts. It never decides; the rules do.</span>
+        </div>
+      </form>
+
+      <details id="manual">
+        <summary>Or pick the city and job type yourself (no AI)</summary>
+        <form id="manual-form" class="row">
+          <label>City <select id="manual-city" required></select></label>
+          <label>Job <select id="manual-job" required></select></label>
+          <button type="submit">Start</button>
+        </form>
+      </details>
+      <p id="describe-error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section id="result" aria-live="polite" hidden>
+      <h2>2. Result</h2>
+      <div id="verdict" class="verdict"></div>
+      <div id="understood"></div>
+      <form id="questions" hidden>
+        <h3>Answer what you know</h3>
+        <div id="question-list"></div>
+        <button type="submit">Update answer</button>
+        <p id="questions-error" class="error" role="alert" hidden></p>
+      </form>
+      <div id="checklist"></div>
+      <div id="sources"></div>
+      <div id="notes"></div>
+    </section>
+
+    <section id="package" hidden aria-labelledby="package-title">
+      <h2 id="package-title">3. Check your application package</h2>
+      <form id="package-form">
+        <label for="files">Your application PDFs (drawings and forms)</label>
+        <input id="files" name="files" type="file" accept="application/pdf,.pdf" multiple required>
+        <div class="actions">
+          <button type="submit">Check package</button>
+          <span class="hint">Looks for each checklist item in the PDFs' text and file names. A presence check, not a plan review.</span>
+        </div>
+        <p id="package-error" class="error" role="alert" hidden></p>
+      </form>
+      <div id="package-result"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Not legal advice. Confirm with the city's building department before starting work.</p>
+  </footer>
+</body>
+</html>
