@@ -3,6 +3,9 @@
 Describe a job in plain English (Claude extracts the facts, the engine decides):
     uv run permit-helper ask "Building a 10x12 ft storage shed in Brampton, no plumbing"
 
+Run the web app (http://127.0.0.1:8000):
+    uv run permit-helper serve
+
 Check an application package (PDFs) against the job's checklist:
     uv run permit-helper package toronto deck height_above_grade_m=0.9 --pdf plans.pdf --pdf forms.pdf
 
@@ -260,10 +263,32 @@ def package_main(argv: list[str]) -> int:
     return 0
 
 
+def serve_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="permit-helper serve", description="Run the web app."
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="interface to listen on (default 127.0.0.1: this computer only)",
+    )
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args(argv)
+
+    import uvicorn
+
+    uvicorn.run(
+        "permit_helper.web:create_app", factory=True, host=args.host, port=args.port
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["ask"]:
         return ask_main(argv[1:])
+    if argv[:1] == ["serve"]:
+        return serve_main(argv[1:])
     if argv[:1] == ["package"]:
         return package_main(argv[1:])
 
