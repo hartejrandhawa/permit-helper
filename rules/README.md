@@ -88,7 +88,7 @@ checklist:
 Checklist items whose condition can't be evaluated (missing field) are shown as
 "may be required if …" rather than dropped.
 
-## Recognising documents in a package (`documents.yaml`, M3)
+## Recognising documents in a package (`documents.yaml`)
 
 `documents.yaml` is the package checker's own heuristic layer, not city data: the
 city files say *which* documents are needed, this file says *how to spot them* in
@@ -96,10 +96,15 @@ uploaded PDFs.
 
 - `kinds`: a document type (site plan, Schedule 1, elevations …) with
   case-insensitive regex `patterns`, matched against each PDF's text layer and its
-  file name.
+  file name, plus optional looser `file_names` patterns for the file name only.
+  Patterns match a document's own title, not a mention of it: the real forms name each
+  other (the application form says "Attach Schedule 1").
+- `list_pages`: pages that only name documents, such as a drawing index or a city's
+  instruction sheet. They are skipped, and the report says so.
 - `items`: every checklist item id, mapped to the kind that satisfies it, a list of
-  kinds that must all be present (e.g. `[survey, site_plan]`), or `manual` when no
-  PDF can show it (e.g. "contact the district office").
+  kinds that must all be present (e.g. `[survey, site_plan]`), `{any_of: [...]}` when
+  the city accepts either ("survey or site plan"), or `manual` when no PDF can show it
+  (e.g. "contact the district office").
 
 The loader rejects an unmapped checklist item, a stale id, an unknown kind or a bad
 regex. Results are `found` (with file, page and the matching words as evidence),

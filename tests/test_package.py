@@ -5,11 +5,13 @@ layer, so pypdf reads them exactly as it would a drawing exported from CAD.
 """
 
 import io
+import random
 from pathlib import Path
 
 import pytest
 import yaml
 from pypdf import PdfReader, PdfWriter
+from pypdf.errors import DependencyError
 
 from permit_helper import cli
 from permit_helper.engine import ChecklistStatus, Job, Verdict, decide
@@ -18,7 +20,9 @@ from permit_helper.package import (
     DocumentRules,
     PdfText,
     check_package,
+    clean,
     file_name_text,
+    find_kind,
     read_pdf,
 )
 from permit_helper.rules import RulesError
@@ -104,6 +108,27 @@ def test_unreadable_files_are_reported_not_raised(data, problem):
     assert pdf.pages == []
 
 
+def test_aes_encrypted_pdf_is_reported_not_raised(monkeypatch):
+    """pypdf can't open AES files without the optional `cryptography` package, and says
+    so with an exception that used to crash the whole report."""
+
+    def needs_cryptography(*args, **kwargs):
+        raise DependencyError("cryptography>=3.1 is required for AES algorithm")
+
+    monkeypatch.setattr("permit_helper.package.PdfReader", needs_cryptography)
+    assert read_pdf("plans.pdf", make_pdf("SITE PLAN")).problem.startswith("encrypted")
+
+
+def test_damaged_pdfs_never_raise():
+    """Random damage (fixed seed) surfaced errors of several unrelated types."""
+    rng, good = random.Random(7), make_pdf("SITE PLAN", "NORTH ELEVATION")
+    for _ in range(300):
+        data = bytearray(good)
+        for _ in range(rng.randint(1, 12)):
+            data[rng.randrange(8, len(data))] = rng.randrange(256)
+        read_pdf("damaged.pdf", bytes(data))
+
+
 def test_password_protected_pdf_is_not_checked():
     pdf = read_pdf("forms.pdf", encrypted(make_pdf("Schedule 1"), "open-sesame"))
     assert pdf.problem == "password-protected"
@@ -144,7 +169,7 @@ def test_real_document_rules_cover_every_checklist_item(book, docs):
 def test_every_kind_recognises_its_own_label(docs):
     """A cheap guard against regex typos: each kind's label must match its patterns."""
     for kind, spec in docs.kinds.items():
-        assert any(p.search(spec.label) for p in docs.compiled(kind)), kind
+        assert any(p.search(spec.label) for p in docs.compiled(kind, True)), kind
 
 
 @pytest.mark.parametrize(
@@ -158,12 +183,92 @@ def test_every_kind_recognises_its_own_label(docs):
         ("survey", "the surveyor confirmed", False),
         ("elevations", "NORTH ELEVATION", True),
         ("basement_finish_declaration", "Schedule “A” – Basement Finish", True),
+        ("elevations", "existing grade elevation 101.20", False),
+        ("survey", "boundary taken from plan of survey by J. Doe OLS", False),
+        ("driveway", "DRIVEWAY 3.0 m wide, asphalt", True),
+        ("existing_floor_plan", "EXISTING BASEMENT FLOOR PLAN", True),
+        ("existing_floor_plan", "PROPOSED BASEMENT FLOOR PLAN", False),
+        ("proposed_floor_plan", "PROPOSED BASEMENT FLOOR PLAN", True),
     ],
 )
 def test_patterns(docs, kind, text, matches):
-    from permit_helper.package import clean
-
     assert any(p.search(clean(text)) for p in docs.compiled(kind)) is matches
+
+
+# Wording copied from the cities' real forms (read 2026-12-22). Forms mention each
+# other, and each of these once marked a document as present that wasn't in the package.
+REAL_FORMS = {
+    "Toronto application form": (
+        "Page 1 of 2 Application for a Permit to Construct or Demolish This form is "
+        "authorized under subsection 8(1.1) of the Building Code Act. G. Required "
+        "Schedules i) Attach Schedule 1 for each individual who reviews and takes "
+        "responsibility for design activities. H. Completeness and compliance with "
+        "applicable law i) This application meets all the requirements",
+        {"application_form"},
+    ),
+    "Toronto Schedule 1": (
+        "Application Schedule 1: Designer Information A. Project Information House "
+        "HVAC - House Building Structural. City of Toronto Act, S.O. 2006, Chapter "
+        "11, Schedule A, s. 136 (b)",
+        {"schedule_1"},
+    ),
+    "Mississauga Schedule 1": (
+        "Application for a Permit to Construct or Demolish – Effective February 16, "
+        "2026 Schedule 1: Designer Information Use one form for each individual",
+        {"schedule_1"},
+    ),
+    "Toronto engineering form": (
+        "Assumption of Responsibility for Engineering Content documents submitted "
+        "with a building permit application for the design of a new house. If yes, "
+        "then the Schedule 1 – Designer Information form does not need to be filled in",
+        {"engineering_responsibility"},
+    ),
+    "Toronto tree form": (
+        "When to Submit this Tree Declaration Form It must be submitted to Toronto "
+        "Building with every building permit application to construct or demolish",
+        {"tree_declaration"},
+    ),
+    "Mississauga site statistics": (
+        "LOT AREA: LOT FRONTAGE: AVERAGE GRADE (SHOW CALC ON SITE PLAN): TOTAL "
+        "PROPOSED LOT COVERAGE: HARD SURFACE AREAS (driveway, walkway, porch, etc)-",
+        {"site_statistics"},
+    ),
+    "Mississauga applicable law form": (
+        "Applicable Law Form 2993 Site Plan Approval Planning Act s.41 Completed "
+        "Demolition Control Permit Declaration Contact: Supervisor, Demolition "
+        "Control Permit Contact: Planner",
+        {"applicable_law"},
+    ),
+    "Brampton applicable law checklist": (
+        "DOCUMENTS ESTABLISHING COMPLIANCE WITH APPLICABLE LAW (Site Plan Control) "
+        "Planning Act s.41 Site plan approved drawings (Financial Contribution)",
+        {"applicable_law"},
+    ),
+    "Brampton deck package, page 1": (
+        "Building Permit Requirements Deck • Schedule 1: Designer Information • "
+        "Applicable Law Checklist • Site Plan and Legal Property Survey Foundation "
+        "Framing guard (rail), stair",
+        set(),
+    ),
+    "a drawing index": (
+        "DRAWING LIST A1 SITE PLAN A2 FLOOR PLAN A3 ELEVATIONS A4 CROSS SECTIONS",
+        set(),
+    ),
+}
+
+
+@pytest.mark.parametrize("name", REAL_FORMS)
+def test_real_forms_are_only_recognised_as_themselves(docs, name):
+    text, expected = REAL_FORMS[name]
+    pdf = PdfText(name="upload.pdf", pages=[clean(text)])
+    assert {kind for kind in docs.kinds if find_kind(kind, docs, [pdf])} == expected
+
+
+def test_file_names_are_matched_more_loosely_than_text(docs):
+    named = PdfText(name="Smith_schedule-1_signed.pdf", pages=["scan"])
+    assert find_kind("schedule_1", docs, [named])
+    mention = PdfText(name="upload.pdf", pages=["Attach Schedule 1 for each designer"])
+    assert not find_kind("schedule_1", docs, [mention])
 
 
 def write_documents(tmp_path: Path, items: dict, kinds: dict | None = None) -> Path:
@@ -201,6 +306,10 @@ def all_ids(book) -> dict:
         (
             lambda items: items.update({"tor-deck-tree": []}),
             "use `manual`, not an empty list",
+        ),
+        (
+            lambda items: items.update({"tor-deck-tree": {"any_of": ["site_plan", "x"]}}),
+            "tor-deck-tree: unknown kind x",
         ),
     ],
 )
@@ -298,6 +407,27 @@ def test_item_needing_two_documents_can_be_partly_found(book, docs):
     assert item.result == "partly_found"
     assert item.missing == ["Property survey"]
     assert item in report.missing_required
+
+
+@pytest.mark.parametrize(
+    ("text", "result", "missing"),
+    [
+        ("SITE PLAN", "found", []),
+        ("SURVEYOR'S REAL PROPERTY REPORT", "found", []),  # "Survey or site plan"
+        ("GUARD DETAIL", "not_found", ["Site plan or Property survey"]),
+    ],
+)
+def test_either_document_satisfies_an_any_of_item(book, docs, text, result, missing):
+    report = run(docs, toronto_deck(book), [("upload.pdf", make_pdf(text))])
+    item = next(i for i in report.items if i.id == "tor-deck-site-plan")
+    assert (item.result, item.missing) == (result, missing)
+
+
+def test_list_pages_are_skipped_and_say_so(book, docs):
+    package = [("set.pdf", make_pdf("DRAWING LIST\nA1 SITE PLAN\nA2 FRAMING", "x"))]
+    report = run(docs, toronto_deck(book), package)
+    assert not any(i.result == "found" for i in report.items)
+    assert "page 1 only lists documents" in report.files[0].warnings[-1]
 
 
 def test_manual_items_are_flagged_not_failed(book, docs):
