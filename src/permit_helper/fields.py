@@ -1,4 +1,4 @@
-"""The job vocabulary shared by the rules files, the engine and (in M2) the LLM intake.
+"""The job vocabulary shared by the rules files, the engine and the LLM intake.
 
 `JobFields` is deliberately flat with every field optional: the intake step fills in
 only what the user actually said, and the engine asks for anything a rule needs but
@@ -47,6 +47,28 @@ class ScopeItem(StrEnum):
     PAINTING_OR_DECORATING = "painting_or_decorating"
     FLOORING = "flooring"
     INSULATION = "insulation"
+    OTHER_WORK = "other_work"
+
+
+# What each scope item means, in words. Used both as the web form's labels and in the
+# LLM prompt, so a person ticking a box and Claude reading a sentence sort work into
+# the same boxes. `other_work` matters most: without it, work we have no rule for
+# would be dropped silently and the rest of the job could look exempt.
+SCOPE_ITEM_LABELS: dict[ScopeItem, str] = {
+    ScopeItem.STRUCTURAL_CHANGE: "Removing or altering a load-bearing wall, beam, column, joist or other structure",
+    ScopeItem.NON_STRUCTURAL_PARTITION_CHANGE: "Adding, moving or removing a wall that is not load-bearing (or not known to be)",
+    ScopeItem.NEW_OR_ENLARGED_OPENING: "New, larger or relocated window or exterior door",
+    ScopeItem.PLUMBING_ADD_OR_RELOCATE_FIXTURE: "Adding, removing or moving a plumbing fixture, or changing pipes or drains",
+    ScopeItem.PLUMBING_REPLACE_FIXTURE_SAME_LOCATION: "Replacing a sink, tub, toilet or shower in the same spot",
+    ScopeItem.HVAC_ALTER_SYSTEM_OR_DUCTS: "Installing or changing heating, ventilation or ducts",
+    ScopeItem.FURNACE_OR_AC_LIKE_FOR_LIKE_REPLACEMENT: "Replacing a furnace or air conditioner, no duct changes",
+    ScopeItem.WINDOW_DOOR_SAME_SIZE_REPLACEMENT: "Replacing a window or door in the same opening, same size",
+    ScopeItem.CABINETRY: "Cabinets, cupboards or millwork",
+    ScopeItem.PAINTING_OR_DECORATING: "Painting or decorating",
+    ScopeItem.FLOORING: "Flooring",
+    ScopeItem.INSULATION: "Insulation",
+    ScopeItem.OTHER_WORK: "Anything else (e.g. fireplace or wood stove, skylight, backwater valve)",
+}
 
 
 class DemolitionTarget(StrEnum):
@@ -61,7 +83,7 @@ class JobFields(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # deck
-    height_above_grade_m: float | None = Field(None, ge=0)
+    height_above_grade_m: float | None = Field(None, ge=0, allow_inf_nan=False)
     covered: bool | None = None
     part_of_required_exit: bool | None = None
     encloses_existing: bool | None = None
@@ -69,7 +91,7 @@ class JobFields(BaseModel):
     attached_to_building: bool | None = None
     # accessory structure (+ demolition for area/plumbing)
     accessory_kind: AccessoryKind | None = None
-    area_m2: float | None = Field(None, ge=0)
+    area_m2: float | None = Field(None, gt=0, allow_inf_nan=False)
     storeys: int | None = Field(None, ge=1)
     has_plumbing: bool | None = None
     storage_only: bool | None = None
@@ -82,6 +104,7 @@ class JobFields(BaseModel):
     excavation_or_underpinning: bool | None = None
     # interior renovation
     scope_items: list[ScopeItem] | None = None
+    single_unit_house: bool | None = None
     # demolition
     demolition_target: DemolitionTarget | None = None
     replacement_building_planned: bool | None = None
@@ -112,7 +135,7 @@ JOB_FIELDS: dict[JobType, tuple[str, ...]] = {
         "hvac_changes",
         "excavation_or_underpinning",
     ),
-    JobType.INTERIOR_RENOVATION: ("scope_items",),
+    JobType.INTERIOR_RENOVATION: ("scope_items", "single_unit_house"),
     JobType.DEMOLITION: (
         "demolition_target",
         "area_m2",
@@ -145,7 +168,8 @@ FIELD_QUESTIONS: dict[str, str] = {
     "new_plumbing": "Will any new plumbing fixtures or drains be installed?",
     "hvac_changes": "Will heating or ventilation (ducts, furnace, etc.) be installed or modified?",
     "excavation_or_underpinning": "Will there be any excavation, new foundations or underpinning?",
-    "scope_items": "What exactly will the renovation include (walls, windows/doors, plumbing, HVAC, cabinets, painting, flooring, insulation)?",
+    "scope_items": "What exactly will the renovation include (walls, windows/doors, plumbing, HVAC, cabinets, painting, flooring, insulation, anything else)? Tick everything that applies.",
+    "single_unit_house": "Is the building a house with only one dwelling unit (no second suite, duplex or apartments)?",
     "demolition_target": "What is being demolished: the whole house, part of the house, or an accessory building?",
     "replacement_building_planned": "Will a replacement building be built on the site?",
     "building_storeys": "How many storeys does the building being demolished have?",

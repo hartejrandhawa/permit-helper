@@ -4,9 +4,12 @@ Pinning the rule id catches the most likely regression in a first-match engine:
 a reordered or edited rule that still gives the right verdict for the wrong reason.
 """
 
+import itertools
+
 import pytest
 
 from permit_helper.engine import ChecklistStatus, Job, Verdict, decide
+from permit_helper.fields import City
 
 REQ, NOT, UNC = Verdict.PERMIT_REQUIRED, Verdict.PERMIT_NOT_REQUIRED, Verdict.UNCLEAR
 
@@ -216,6 +219,41 @@ SCENARIOS = [
         "tor-int-plumbing-hvac",
     ),
     (
+        "toronto",
+        "interior_renovation",
+        scope("window_door_same_size_replacement") | {"single_unit_house": True},
+        NOT,
+        "tor-int-exempt",
+    ),
+    (
+        "toronto",
+        "interior_renovation",
+        scope("window_door_same_size_replacement") | {"single_unit_house": False},
+        REQ,
+        "tor-int-window-multi-unit",
+    ),
+    (
+        "toronto",
+        "interior_renovation",
+        scope("cabinetry", "other_work"),
+        UNC,
+        "tor-int-other-work",
+    ),
+    (
+        "mississauga",
+        "interior_renovation",
+        scope("painting_or_decorating", "other_work"),
+        UNC,
+        "mis-int-other-work",
+    ),
+    (
+        "brampton",
+        "interior_renovation",
+        scope("cabinetry", "other_work"),
+        UNC,
+        "bra-int-other-work",
+    ),
+    (
         "mississauga",
         "interior_renovation",
         scope("painting_or_decorating", "cabinetry"),
@@ -333,6 +371,79 @@ def test_tall_deck_needs_nothing_else(book):
     assert (d.verdict, d.questions) == (REQ, [])
 
 
+def test_toronto_windows_ask_about_the_building(book):
+    job = Job(
+        city="toronto",
+        job_type="interior_renovation",
+        fields=scope("window_door_same_size_replacement"),
+    )
+    assert [q.field for q in decide(book, job).questions] == ["single_unit_house"]
+
+
+# ------------------------------------------------- properties of the whole rule set
+
+YES_NO_UNKNOWN = (True, False, None)
+GRID = {
+    "deck": {
+        "height_above_grade_m": (0, 0.3, 0.6, 0.605, 0.61, 0.7, 3, None),
+        "attached_to_building": YES_NO_UNKNOWN,
+        "covered": YES_NO_UNKNOWN,
+        "part_of_required_exit": YES_NO_UNKNOWN,
+        "encloses_existing": YES_NO_UNKNOWN,
+    },
+    "accessory_structure": {
+        "accessory_kind": ("shed", "gazebo", "detached_garage", "workshop", None),
+        "area_m2": (5, 10, 12, 15, 20, None),
+        "storeys": (1, 2, None),
+        "attached_to_building": YES_NO_UNKNOWN,
+        "has_plumbing": YES_NO_UNKNOWN,
+        "storage_only": YES_NO_UNKNOWN,
+    },
+    "demolition": {
+        "demolition_target": ("whole_house", "part_of_house", "accessory_building", None),
+        "area_m2": (5, 10, 12, 20, None),
+        "has_plumbing": YES_NO_UNKNOWN,
+    },
+}
+
+
+@pytest.fixture(scope="module")
+def verdicts(book):
+    """Every combination in GRID, decided once."""
+    results = {}
+    for city, (job_type, axes) in itertools.product(City, GRID.items()):
+        for values in itertools.product(*axes.values()):
+            fields = dict(zip(axes, values, strict=True))
+            job = Job(city=city, job_type=job_type, fields=fields)
+            results[(city, job_type, values)] = decide(book, job).verdict
+    return results
+
+
+def test_an_early_answer_never_changes_once_the_rest_is_known(verdicts):
+    """"Never guess": if we answer while a fact is unknown, every value of that fact
+    must lead to the same answer."""
+    for (city, job_type, values), verdict in verdicts.items():
+        if verdict is Verdict.NEEDS_MORE_INFO:
+            continue
+        for i, axis in enumerate(GRID[job_type].values()):
+            if values[i] is None:
+                for value in axis:
+                    filled = (*values[:i], value, *values[i + 1 :])
+                    assert verdicts[(city, job_type, filled)] is verdict, (city, filled)
+
+
+def test_bigger_or_higher_never_becomes_exempt(verdicts):
+    """Making the job bigger must never turn "permit required" into "not required"."""
+    for (city, job_type, values), verdict in verdicts.items():
+        if verdict is not Verdict.PERMIT_REQUIRED:
+            continue
+        for i, (name, axis) in enumerate(GRID[job_type].items()):
+            if name in ("height_above_grade_m", "area_m2") and values[i] is not None:
+                for value in (v for v in axis if v is not None and v > values[i]):
+                    bigger = (*values[:i], value, *values[i + 1 :])
+                    assert verdicts[(city, job_type, bigger)] is not NOT, (city, bigger)
+
+
 def checklist_ids(book, city, job_type, fields):
     d = decide(book, Job(city=city, job_type=job_type, fields=fields))
     return {e.id: e.status for e in d.checklist}
@@ -343,6 +454,12 @@ def test_brampton_second_unit_checklist(book):
     assert items["bra-bsmt-water-pipe"] is ChecklistStatus.REQUIRED
     assert items["bra-bsmt-fire-sections"] is ChecklistStatus.REQUIRED
     assert "bra-bsmt-schedule-a" not in items
+
+
+def test_brampton_house_demolition_needs_the_plans_its_form_asks_for(book):
+    items = checklist_ids(book, "brampton", "demolition", demo("whole_house"))
+    assert items["bra-demo-location-plan"] is ChecklistStatus.REQUIRED
+    assert items["bra-demo-site-plan"] is ChecklistStatus.REQUIRED
 
 
 def test_brampton_basement_finish_checklist(book):

@@ -317,6 +317,18 @@ job_types:
           - {source: mis-when-permit, quote: "Heating, ventilation and air conditioning (HVAC) system"}
           - {source: mis-when-permit, quote: "Furnace ducts being altered"}
 
+      - id: mis-int-other-work
+        when: {scope_items: {contains_any: [other_work]}}
+        outcome: unclear
+        sources:
+          - {source: mis-when-permit, quote: "Wood burning fireplace"}
+          - {source: mis-when-permit, quote: "Skylights"}
+          - {source: mis-when-permit, quote: "Below is a list of common projects that do and do not require a permit."}
+        unclear_reason: >-
+          Part of this job is work this tool has no rule for. Mississauga's list of permit work goes
+          beyond the kinds covered here (for example skylights, wood-burning fireplaces, solar panels
+          and backwater valves), so check that part with the city.
+
       - id: mis-int-furnace
         when: {scope_items: {contains_any: [furnace_or_ac_like_for_like_replacement]}}
         outcome: unclear
@@ -392,4 +404,4 @@ job_types:
         sources: [{source: mis-docs-demolition, quote: "To demolish a residential building you'll need to submit:"}]
       - id: mis-demo-site-plan
         item: "Site plan with buildings labelled 'to be demolished' or 'existing to remain'"
-        sources: [{source: mis-docs-demolition, quote: "Outline of all existing buildings labelled 'to be demolished' or 'existing to remain'"}]
+        sources: [{source: mis-docs-demolition, quote: 'Outline of all existing buildings labelled "to be demolished" or "existing to remain"'}]

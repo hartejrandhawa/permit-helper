@@ -47,42 +47,42 @@ sources:
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/building-permit/before-you-apply-for-a-building-permit/when-do-i-need-a-building-permit/
     page_date: "Date modified: July 21, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: tor-decks
     title: "Decks and Porches (building permit application guide)"
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/apply-for-a-building-permit/building-permit-application-guides/small-residential-project-guides/decks-and-porches/
     page_date: "Date modified: August 27, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: tor-accessory
     title: "Accessory Structures (Sheds, Cabanas and other residential accessory buildings)"
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/building-permit/before-you-apply-for-a-building-permit/building-permit-application-guides/accessory-guides-sheds-cabanas-and-accessory-guides-name-tbc/
     page_date: "Date modified: August 27, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: tor-interior
     title: "Interior Alterations (building permit application guide)"
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/building-permit/before-you-apply-for-a-building-permit/building-permit-application-guides/renovation-and-new-house-guides/interior-alterations/
     page_date: "Date modified: October 16, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: tor-suites
     title: "Secondary Suites (building permit application guide)"
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/building-permit/before-you-apply-for-a-building-permit/building-permit-application-guides/additional-dwelling-unit-guides/secondary-suites/
     page_date: "Date modified: November 3, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: tor-demolition
     title: "Residential Demolition Permit (with Replacement Building)"
     publisher: City of Toronto
     url: https://www.toronto.ca/services-payments/building-construction/building-permit/before-you-apply-for-a-building-permit/building-permit-application-guides/renovation-and-new-house-guides/residential-demolition-permit-with-replacement-building/
     page_date: "Date modified: October 9, 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   # ------------------------------------------------------------ Mississauga
   - id: mis-when-permit
@@ -90,63 +90,63 @@ sources:
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/when-a-building-permit-is-required/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-deck
     title: "Deck, porch or balcony (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/deck-porch-or-balcony/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-accessory
     title: "Accessory structure (shed, gazebo, detached garage) (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/accessory-structure-shed-gazebo-detached-garage/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-basement
     title: "Finish basement (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/finish-basement/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-aru
     title: "Additional residential unit conversions (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/second-unit-basement-apartment/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-interior
     title: "Residential interior alterations (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/residential-interior-alterations/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-demolition
     title: "Demolish a residential building (drawings and documents)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/demolish-a-residential-building/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-docs-index
     title: "Drawings and documents you need for a building permit"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/services-and-programs/building-and-renovating/building-permits/drawings-and-documents-you-need-for-a-building-permit/
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: mis-interior-pdf
     title: "Interior Alterations (PDF)"
     publisher: City of Mississauga
     url: https://www.mississauga.ca/wp-content/uploads/2020/07/29125641/Interior-Alterations.pdf
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
     access_note: "Undated PDF (file metadata 2020). Its disclaimer cites the superseded O. Reg. 332/12."
 
   # --------------------------------------------------------------- Brampton
@@ -155,63 +155,63 @@ sources:
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/homeowners/Pages/WhenaPermitisNotRequired.aspx
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-sheds
     title: "Sheds and Accessory Structures"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/Zoning/pages/sheds-and-accessory-structures.aspx
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-decks
     title: "Decks, Porches and Patios"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/zoning/Pages/DecksandPorchesandPatios.aspx
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-demolitions
     title: "Demolitions"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/homeowners/Pages/Demolitions.aspx
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-aru
     title: "Additional Residential Units"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/second-dwelling
     page_date: null
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-pkg-deck
     title: "Building Permit Requirements — Deck (package PDF)"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/Documents/Homeowners/Deck%20Package.pdf
     page_date: "Revised: Feb 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-pkg-accessory
     title: "Building Permit Requirements — Accessory Buildings (Shed, Gazebo etc.) Residential (package PDF)"
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/Documents/Homeowners/Accessory%20Package.pdf
     page_date: "Revised: Feb 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-pkg-basement
     title: "Building Permit Requirements — Basement Finish (package PDF)"
     publisher: City of Brampton
     url: https://www.brampton.ca/en/residents/building-permits/documents/homeowners/basement%20finish%20package.pdf
     page_date: "Revised: Feb. 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-pkg-two-unit
     title: "Two-Unit Dwelling Registration & Permit Application Guide (PDF)"
     publisher: City of Brampton
     url: https://www.brampton.ca/en/residents/building-permits/documents/two_unit/two-unitdwelling.pdf
     page_date: "Revised: Feb 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
     access_note: "Text still refers readers to the '2012 Ontario Building Code'."
 
   - id: bra-pkg-alteration
@@ -219,11 +219,11 @@ sources:
     publisher: City of Brampton
     url: https://www.brampton.ca/EN/residents/Building-Permits/Documents/Homeowners/Addition-Alteration%20Package.pdf
     page_date: "Revised: Feb 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22
 
   - id: bra-pkg-demolition
     title: "Permit Application Requirements — Demolition of Residential Buildings (package PDF)"
     publisher: City of Brampton
     url: https://www.brampton.ca/en/residents/building-permits/documents/homebuilders/residentialdemolitionpackage.pdf
     page_date: "Revised: April 2026"
-    last_checked: 2026-12-16
+    last_checked: 2026-12-22

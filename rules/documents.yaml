@@ -3,43 +3,84 @@
 # This file is the checker's own heuristic layer. It is NOT from the cities: the
 # city files say which documents are needed; this file says how to spot them.
 #
-# kinds:     a type of document, with regex patterns. Patterns are matched,
-#            case-insensitively, against each PDF's text (whitespace collapsed to
-#            single spaces) and against its file name (with _ - . read as spaces).
-#            A kind is "found" if any pattern matches; the report shows where, so a
-#            person can confirm it.
-# items:     every checklist item id in rules/*.yaml, mapped to the kind that
-#            satisfies it, a list of kinds that are all needed, or `manual` when no
-#            PDF can show it (e.g. "contact the district office").
+# The patterns are written against the cities' real forms, because forms mention each
+# other: the application form says "Attach Schedule 1", and the tree, rental and
+# engineering forms all say "building permit application". A pattern therefore has to
+# match a document's own title or wording, not a passing mention of it.
+#
+# kinds:      a type of document. `patterns` are regexes matched, case-insensitively,
+#             against each page's text (whitespace collapsed to single spaces) and the
+#             file name (with _ - . read as spaces). `file_names` are looser regexes
+#             tried on the file name only: people name files after what's in them.
+#             A kind is "found" if anything matches; the report shows where, so a
+#             person can confirm it.
+# list_pages: pages that only *name* documents (a drawing index, a city's instruction
+#             sheet). They are skipped, or one page would mark everything as found.
+# items:      every checklist item id in rules/*.yaml, mapped to the kind that
+#             satisfies it, a list of kinds that are all needed, `{any_of: [...]}` when
+#             the city accepts either, or `manual` when no PDF can show it (e.g.
+#             "contact the district office").
 #
 # The loader rejects an unmapped checklist item, an unknown kind or a bad regex.
 
+list_pages:
+  - (drawing|sheet) (index|list|schedule)\b
+  - (list|index) of drawings
+  - table of contents
+  - ^(revised. \w+\.? \d{4} page \d+ of \d+ )?building permit requirements  # Brampton packages, page 1
+  - ^permit application requirements  # Brampton demolition package, page 1
+  - ^revised. \w+\.? \d{4} page \d+ of \d+  # Brampton two-unit guide, later pages
+
 kinds:
   application_form:
-    label: Permit application form
+    label: Application for a Permit to Construct or Demolish
     patterns:
-      - application for a permit to construct or demolish
-      - (building|demolition) permit application
-      - permit application form
+      # Mississauga's Schedule 1 carries this title in its header, hence the exclusion.
+      - application for a permit to construct or demolish(?!.{0,60}schedule 1)
+      - ^permit application date received  # Brampton residential demolition application
+    file_names:
+      - permit application
+      - application form
   schedule_1:
     label: "Schedule 1: Designer Information"
     patterns:
+      - ^(application )?schedule 1\b
+      - schedule 1 ?[:–—-]? ?designer information(?! form)
+    file_names:
       - schedule 1\b
       - designer information
   applicable_law:
     label: Applicable Law form or checklist
     patterns:
+      - applicable law (form|checklist)
+      - documents establishing compliance with applicable law
+    file_names:
       - applicable law
   site_plan:
     label: Site plan
     patterns:
-      - site plan
-      - plot plan
+      # Not "calc on site plan", "copy of site plan" or "Site Plan Control" (a by-law
+      # process named on every applicable-law checklist).
+      - '(?<!on )(?<!see )(?<!per )(?<!to )(?<!of )(?<!the )(?<!with )(site|plot) plan(?! (#|control|approv|agreement|application|clearly))'
+    file_names:
+      - (site|plot) plan
+  location_plan:
+    label: Location plan
+    patterns:
+      - (?<!see )(location|key) plan(?! designating)
   survey:
     label: Property survey
     patterns:
-      - \bsurvey\b
+      # Not a bare "survey": site plans usually credit the survey they were drawn from.
+      - (?<!from )(?<!per )(?<!the )(plan|sketch) of survey
       - surveyor'?s real property report
+      - (?<!from )(?<!per )(?<!the )(?<!a )(property|legal|boundary|topographic(al)?) survey
+    file_names:
+      - \bsurvey\b
+  grading_plan:
+    label: Grading plan
+    patterns:
+      - (?<!see )(?<!per )(grading|lot grading) plan
   site_statistics:
     label: Site statistics
     patterns:
@@ -49,17 +90,27 @@ kinds:
   driveway:
     label: Driveway and walkway details
     patterns:
-      - driveway
+      - \bdriveway\b(?!,)  # "(driveway, walkway, porch, etc)" is a line on the statistics form
   established_grade:
     label: Established grade calculation
     patterns:
       - established grade
-      - average grade
+      - average grade(?! \(show)  # the statistics form's instruction, not a calculation
   floor_plan:
     label: Floor plan
     patterns:
       - floor plans?
       - floor layouts?
+  existing_floor_plan:
+    label: Existing floor plan
+    patterns:
+      - existing[\w ]{0,25} (floor|basement) (plan|layout)
+      - existing (plan|layout)
+  proposed_floor_plan:
+    label: Proposed floor plan
+    patterns:
+      - proposed[\w ]{0,25} (floor|basement) (plan|layout)
+      - proposed (plan|layout)
   foundation:
     label: Foundation or footing details
     patterns:
@@ -73,7 +124,8 @@ kinds:
   elevations:
     label: Elevations
     patterns:
-      - \belevations?\b
+      # Not spot heights such as "grade elevation 101.2" on a site plan.
+      - (?<!grade )(?<!spot )(?<!floor )(?<!geodetic )(?<!ground )\belevations?\b
   sections:
     label: Cross sections
     patterns:
@@ -111,11 +163,14 @@ kinds:
   hvac:
     label: HVAC design or heat-loss calculations
     patterns:
+      # Not a bare "HVAC": it is a tick box on every Schedule 1.
+      - hvac (design|plan|layout|drawings?|calculations?|notes)
+      - heat (loss|gain)
+      - (duct|heating system) (design|layout|floor plan)
+      - mechanical (plan|layout|drawings?)
+    file_names:
       - \bhvac\b
-      - heat loss
-      - heat gain
-      - duct (design|layout)
-      - residential mechanical
+      - mechanical
   egress_windows:
     label: Egress window details
     patterns:
@@ -157,6 +212,8 @@ kinds:
   demolition_control:
     label: Demolition control form
     patterns:
+      - (?<!completed )demolition control (permit declaration|conditions)
+    file_names:
       - demolition control
   road_damage:
     label: Municipal Road Damage form
@@ -171,7 +228,10 @@ kinds:
     label: 'Schedule "A": Basement Finish Declaration'
     patterns:
       - basement finish declaration
-      - schedule "?a"?\b
+      - schedule "?a"? ?[–—-]? ?basement finish
+      - finished basement will not be used as
+    file_names:
+      - schedule a\b
   second_unit_registration:
     label: Second unit registration application
     patterns:
@@ -188,15 +248,21 @@ kinds:
   building_data:
     label: Supporting Documentation Building Data form
     patterns:
+      - building data\b.{0,40}date of construction
+      - supporting documentation (for an application to demolish|building data)
+    file_names:
       - building data
+      - supporting documentation
   financial_contribution:
     label: Financial Contribution form
     patterns:
-      - financial contribution
+      - financial contribution form
   photograph:
     label: Photograph
     patterns:
-      - \bphoto(graph)?s?\b
+      - ^photo(graph)?s?\b
+    file_names:
+      - \b(photo(graph)?|picture)s?\b
       - fa[cç]ade
 
 items:
@@ -207,7 +273,7 @@ items:
   # Toronto
   tor-deck-application: application_form
   tor-deck-schedule-1: schedule_1
-  tor-deck-site-plan: site_plan
+  tor-deck-site-plan: {any_of: [site_plan, survey]}
   tor-deck-footings: foundation
   tor-deck-framing: framing
   tor-deck-stairs: stairs
@@ -216,7 +282,7 @@ items:
   tor-deck-engineering: engineering_responsibility
   tor-acc-application: application_form
   tor-acc-schedule-1: schedule_1
-  tor-acc-site-plan: site_plan
+  tor-acc-site-plan: {any_of: [site_plan, survey]}
   tor-acc-drawings: [floor_plan, elevations, sections, construction_details]
   tor-acc-assemblies: construction_details
   tor-acc-guards: guards
@@ -229,9 +295,10 @@ items:
   tor-bsmt-floor-plans: floor_plan
   tor-bsmt-sections: sections
   tor-bsmt-construction-details: construction_details
-  tor-bsmt-site-plan: site_plan
+  tor-bsmt-site-plan: {any_of: [site_plan, survey]}
   tor-bsmt-plumbing-data-sheet: plumbing_data_sheet
   tor-bsmt-hvac-guide: hvac
+  tor-bsmt-party-wall: manual  # permits for neighbouring properties
   tor-bsmt-engineering: engineering_responsibility
   tor-int-application: application_form
   tor-int-schedule-1: schedule_1
@@ -239,12 +306,12 @@ items:
   tor-int-floor-plans: floor_plan
   tor-int-sections: sections
   tor-int-construction-details: construction_details
-  tor-int-site-plan: site_plan
+  tor-int-site-plan: {any_of: [site_plan, survey]}
   tor-int-plumbing-data-sheet: plumbing_data_sheet
   tor-int-hvac: hvac
   tor-int-party-wall: manual  # permits for neighbouring properties
   tor-int-engineering: engineering_responsibility
-  tor-demo-survey: [survey, site_plan]
+  tor-demo-survey: {any_of: [survey, grading_plan]}
   tor-demo-application: application_form
   tor-demo-infill-notice: infill_notice
   tor-demo-control-ack: demolition_control
@@ -310,11 +377,12 @@ items:
   bra-bsmt-applicable-law: applicable_law
   bra-bsmt-schedule-a: basement_finish_declaration
   bra-bsmt-plans: floor_plan
+  bra-bsmt-condo: condo_permission
   bra-bsmt-water-pipe: water_pipe_sizing
   bra-bsmt-legal-survey: survey
   bra-bsmt-site-plan: site_plan
-  bra-bsmt-existing-floors: floor_plan
-  bra-bsmt-proposed-floors: floor_plan
+  bra-bsmt-existing-floors: existing_floor_plan
+  bra-bsmt-proposed-floors: proposed_floor_plan
   bra-bsmt-elevations: elevations
   bra-bsmt-fire-sections: [sections, fire_separation]
   bra-bsmt-egress-windows: egress_windows
@@ -325,12 +393,15 @@ items:
   bra-int-elevations: elevations
   bra-int-sections: sections
   bra-int-hvac-calcs: hvac
+  bra-int-condo: condo_permission
   bra-demo-application: application_form
   bra-demo-building-data: building_data
   bra-demo-applicable-law: applicable_law
   bra-demo-financial: financial_contribution
   bra-demo-photo: photograph
   bra-demo-survey: survey
+  bra-demo-location-plan: location_plan
+  bra-demo-site-plan: site_plan
   bra-demo-replacement-proof: manual  # the other permit's application; indistinguishable from this one
   bra-demo-other-proof: manual  # one of several possible approvals or reports
   bra-demo-separate-application: manual  # a separate application, not part of this package

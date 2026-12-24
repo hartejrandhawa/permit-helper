@@ -131,7 +131,7 @@ function renderVerdict(decision, intake) {
   box.replaceChildren();
   if (!decision) {
     box.className = "verdict cannot_assess";
-    add(box, 
+    add(box,
       el("p", { class: "title" }, "Can't assess this job"),
       el("p", {}, intake.cannot_assess),
     );
@@ -155,7 +155,7 @@ function renderVerdict(decision, intake) {
 
   if (decision.unclear_reason) add(box, el("p", {}, decision.unclear_reason));
   if (decision.conflict_note)
-    add(box, 
+    add(box,
       el("p", {}, `Stricter reading applied: ${decision.conflict_note}`),
     );
   if (decision.note) add(box, el("p", {}, decision.note));
@@ -166,7 +166,7 @@ function renderUnderstood(intake) {
   box.replaceChildren();
   if (!intake) return;
   if (intake.facts.length) {
-    add(box, 
+    add(box,
       el("h3", {}, "What we understood from your description"),
       el(
         "ul",
@@ -190,8 +190,8 @@ function renderUnderstood(intake) {
     );
   }
   if (intake.rejected.length) {
-    add(box, 
-      el("h3", {}, "Not used (we'll ask instead)"),
+    add(box,
+      el("h3", {}, "Not used (we'll ask if it matters)"),
       el(
         "ul",
         { class: "plain" },
@@ -210,7 +210,7 @@ function renderUnderstood(intake) {
     );
   }
   for (const other of intake.other_jobs) {
-    add(box, 
+    add(box,
       el(
         "p",
         { class: "small" },
@@ -232,7 +232,7 @@ function questionControl(question) {
     const options =
       name === "city" ? state.vocab.cities : state.vocab.job_types;
     wrap.dataset.kind = "choice";
-    add(controls, 
+    add(controls,
       el(
         "select",
         { id, name },
@@ -246,7 +246,7 @@ function questionControl(question) {
   const info = state.vocab.fields[name];
   wrap.dataset.kind = info.kind;
   if (info.kind === "yes_no") {
-    add(controls, 
+    add(controls,
       el(
         "label",
         {},
@@ -261,7 +261,7 @@ function questionControl(question) {
       ),
     );
   } else if (info.kind === "length" || info.kind === "area") {
-    add(controls, 
+    add(controls,
       el("input", {
         type: "number",
         id,
@@ -279,11 +279,11 @@ function questionControl(question) {
       ),
     );
   } else if (info.kind === "count") {
-    add(controls, 
+    add(controls,
       el("input", { type: "number", id, name, min: "1", step: "1" }),
     );
   } else if (info.kind === "choice") {
-    add(controls, 
+    add(controls,
       el(
         "select",
         { id, name },
@@ -292,7 +292,7 @@ function questionControl(question) {
       ),
     );
   } else if (info.kind === "multi") {
-    add(controls, 
+    add(controls,
       info.options.map((o) =>
         el(
           "label",
@@ -353,7 +353,7 @@ function renderChecklist(decision) {
   const box = $("checklist");
   box.replaceChildren();
   if (!decision || !decision.checklist.length) return;
-  add(box, 
+  add(box,
     el("h3", {}, "Application checklist"),
     el(
       "ul",
@@ -372,6 +372,7 @@ function renderChecklist(decision) {
                 `Depends on: ${entry.depends_on.map(humanize).join(", ")}`,
               )
             : null,
+          sourceNote(entry.citations),
         ),
       ),
     ),
@@ -389,12 +390,27 @@ function sourceLink(citation) {
   );
 }
 
+// "Source: <page> · checked <date>", naming each page once.
+function sourceNote(citations) {
+  const pages = [...new Map(citations.map((c) => [c.url, c])).values()];
+  return el(
+    "div",
+    { class: "small" },
+    pages.length > 1 ? "Sources: " : "Source: ",
+    pages.flatMap((c, i) => [
+      i ? "; " : null,
+      sourceLink(c),
+      ` · checked ${c.last_checked}`,
+    ]),
+  );
+}
+
 function renderSources(decision) {
   const box = $("sources");
   box.replaceChildren();
   if (!decision || !decision.citations.length) return;
-  add(box, 
-    el("h3", {}, "Sources"),
+  add(box,
+    el("h3", {}, "Sources for this answer"),
     el(
       "ul",
       { class: "plain" },
@@ -420,12 +436,14 @@ function renderNotes(decision) {
   box.replaceChildren();
   if (!decision) return;
   if (decision.city_notes.length) {
-    add(box, 
+    add(box,
       el("h3", {}, "Good to know"),
       el(
         "ul",
         { class: "plain" },
-        decision.city_notes.map((n) => el("li", {}, n.text)),
+        decision.city_notes.map((n) =>
+          el("li", {}, n.text, sourceNote(n.citations)),
+        ),
       ),
     );
   }
@@ -452,7 +470,7 @@ function renderPackage(data) {
   const box = $("package-result");
   box.replaceChildren();
   const report = data.report;
-  add(box, 
+  add(box,
     el("h3", {}, "Files"),
     el(
       "ul",
@@ -472,7 +490,7 @@ function renderPackage(data) {
     add(box, el("p", {}, report.message));
     return;
   }
-  add(box, 
+  add(box,
     el("h3", {}, "Checklist items"),
     el(
       "ul",
@@ -510,7 +528,7 @@ function renderPackage(data) {
     ),
   );
   const missing = data.missing_required.length;
-  add(box, 
+  add(box,
     el(
       "p",
       {},
@@ -616,10 +634,10 @@ async function init() {
     setError("describe-error", `Couldn't load the app: ${error.message}`);
     return;
   }
-  add($("manual-city"), 
+  add($("manual-city"),
     state.vocab.cities.map((c) => el("option", { value: c.value }, c.label)),
   );
-  add($("manual-job"), 
+  add($("manual-job"),
     state.vocab.job_types.map((j) => el("option", { value: j.value }, j.label)),
   );
   $("describe-form").addEventListener("submit", onDescribe);

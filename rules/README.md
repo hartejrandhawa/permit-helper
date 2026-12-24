@@ -2,7 +2,7 @@
 
 This folder is the only place where permit decisions live. The LLM never decides
 whether a permit is needed: it only fills in the job fields listed below, and the
-rules engine (M1) applies these files to those fields.
+rules engine applies these files to those fields.
 
 | File | What it holds |
 |---|---|
@@ -29,7 +29,7 @@ Gaps and things we could not confirm are listed in [`docs/research-gaps.md`](../
 6. Zoning (setbacks, coverage, height limits) is out of scope: a job that needs no
    building permit must still comply with the zoning by-law, and answers say so.
 
-## Evaluation order (implemented in M1)
+## Evaluation order
 
 For a given city and job type:
 
@@ -88,7 +88,7 @@ checklist:
 Checklist items whose condition can't be evaluated (missing field) are shown as
 "may be required if …" rather than dropped.
 
-## Recognising documents in a package (`documents.yaml`, M3)
+## Recognising documents in a package (`documents.yaml`)
 
 `documents.yaml` is the package checker's own heuristic layer, not city data: the
 city files say *which* documents are needed, this file says *how to spot them* in
@@ -96,10 +96,15 @@ uploaded PDFs.
 
 - `kinds`: a document type (site plan, Schedule 1, elevations …) with
   case-insensitive regex `patterns`, matched against each PDF's text layer and its
-  file name.
+  file name, plus optional looser `file_names` patterns for the file name only.
+  Patterns match a document's own title, not a mention of it: the real forms name each
+  other (the application form says "Attach Schedule 1").
+- `list_pages`: pages that only name documents, such as a drawing index or a city's
+  instruction sheet. They are skipped, and the report says so.
 - `items`: every checklist item id, mapped to the kind that satisfies it, a list of
-  kinds that must all be present (e.g. `[survey, site_plan]`), or `manual` when no
-  PDF can show it (e.g. "contact the district office").
+  kinds that must all be present (e.g. `[survey, site_plan]`), `{any_of: [...]}` when
+  the city accepts either ("survey or site plan"), or `manual` when no PDF can show it
+  (e.g. "contact the district office").
 
 The loader rejects an unmapped checklist item, a stale id, an unknown kind or a bad
 regex. Results are `found` (with file, page and the matching words as evidence),
@@ -151,12 +156,17 @@ All measurements are metric. The intake step converts feet/inches to metres
 | Field | Type | Meaning |
 |---|---|---|
 | `scope_items` | list of enum | One or more of the values below |
+| `single_unit_house` | bool | The building is a house with one dwelling unit (Toronto's window/door exemption depends on it) |
+
+What each value means in words is in `SCOPE_ITEM_LABELS` (`fields.py`), which both the
+web form and the LLM prompt use. `other_work` is work no rule covers, such as a wood
+stove: it makes the answer `unclear` instead of being dropped.
 
 `scope_items` values: `structural_change`, `non_structural_partition_change`,
 `new_or_enlarged_opening`, `plumbing_add_or_relocate_fixture`,
 `plumbing_replace_fixture_same_location`, `hvac_alter_system_or_ducts`,
 `furnace_or_ac_like_for_like_replacement`, `window_door_same_size_replacement`,
-`cabinetry`, `painting_or_decorating`, `flooring`, `insulation`.
+`cabinetry`, `painting_or_decorating`, `flooring`, `insulation`, `other_work`.
 
 ### `demolition`
 | Field | Type | Meaning |

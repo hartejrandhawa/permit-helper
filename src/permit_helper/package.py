@@ -19,7 +19,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf.errors import DependencyError
 
 from permit_helper.engine import ChecklistEntry, ChecklistStatus, Decision, Verdict
 from permit_helper.rules import DEFAULT_RULES_DIR, RuleBook, RulesError
@@ -40,21 +40,42 @@ class DocumentKind(BaseModel):
 
     label: str = Field(min_length=1)
     patterns: list[str] = Field(min_length=1)
+    file_names: list[str] = []  # extra, looser patterns for the file name only
+
+
+class AnyOf(BaseModel):
+    """Any one of these kinds satisfies the item ("survey or site plan")."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    any_of: list[str] = Field(min_length=2)
 
 
 class DocumentRules(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    list_pages: list[str] = []  # pages that only name documents; not searched
     kinds: dict[str, DocumentKind]
-    # checklist item id -> kinds that must all be found; [] means check manually
-    items: dict[str, list[str] | Literal["manual"]]
+    # checklist item id -> kinds that must all be found, or any one of them
+    items: dict[str, Literal["manual"] | list[str] | AnyOf]
 
-    def kinds_for(self, item_id: str) -> list[str]:
+    def needs(self, item_id: str) -> list[list[str]]:
+        """What the item needs, as groups: every group must be found, and any one
+        kind satisfies its group. Empty means a person has to check it."""
         mapped = self.items[item_id]
-        return [] if mapped == "manual" else mapped
+        if mapped == "manual":
+            return []
+        if isinstance(mapped, AnyOf):
+            return [mapped.any_of]
+        return [[kind] for kind in mapped]
 
-    def compiled(self, kind: str) -> list[re.Pattern[str]]:
-        return [re.compile(p, re.IGNORECASE) for p in self.kinds[kind].patterns]
+    def compiled(self, kind: str, file_name: bool = False) -> list[re.Pattern[str]]:
+        spec = self.kinds[kind]
+        patterns = [*spec.patterns, *(spec.file_names if file_name else [])]
+        return [re.compile(p, re.IGNORECASE) for p in patterns]
+
+    def is_list_page(self, text: str) -> bool:
+        return any(re.search(p, text, re.IGNORECASE) for p in self.list_pages)
 
     @classmethod
     def load(
@@ -64,7 +85,7 @@ class DocumentRules(BaseModel):
         every problem at once (as RuleBook.load does)."""
         path = rules_dir / "documents.yaml"
         try:
-            raw = yaml.safe_load(path.read_text())
+            raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             raise RulesError([f"{path.name}: file not found"]) from None
         except yaml.YAMLError as exc:
@@ -86,14 +107,14 @@ class DocumentRules(BaseModel):
             ) from None
 
         problems: list[str] = []
+        patterns = [("list_pages", p) for p in rules.list_pages]
         for kind, spec in rules.kinds.items():
-            for pattern in spec.patterns:
-                try:
-                    re.compile(pattern)
-                except re.error as exc:
-                    problems.append(
-                        f"{path.name}: kind {kind}: bad pattern {pattern!r}: {exc}"
-                    )
+            patterns += [(f"kind {kind}", p) for p in (*spec.patterns, *spec.file_names)]
+        for where, pattern in patterns:
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                problems.append(f"{path.name}: {where}: bad pattern {pattern!r}: {exc}")
         checklist_ids = {
             item.id
             for jurisdiction in (book.ontario, *book.cities.values())
@@ -104,14 +125,12 @@ class DocumentRules(BaseModel):
             problems.append(f"{path.name}: checklist item {item_id} is not mapped")
         for item_id in sorted(rules.items.keys() - checklist_ids):
             problems.append(f"{path.name}: {item_id} is not a checklist item")
-        for item_id, kinds in rules.items.items():
-            if kinds == "manual":
-                continue
-            if not kinds:
+        for item_id, mapped in rules.items.items():
+            if mapped == []:
                 problems.append(
                     f"{path.name}: {item_id}: use `manual`, not an empty list"
                 )
-            for kind in kinds:
+            for kind in (k for group in rules.needs(item_id) for k in group):
                 if kind not in rules.kinds:
                     problems.append(f"{path.name}: {item_id}: unknown kind {kind}")
         if problems:
@@ -164,7 +183,15 @@ def read_pdf(name: str, data: bytes) -> PdfText:
         if len(reader.pages) > MAX_PAGES:
             return PdfText(name=name, problem=f"more than {MAX_PAGES} pages")
         pages = [clean(page.extract_text() or "") for page in reader.pages]
-    except (PdfReadError, ValueError, KeyError, TypeError, NotImplementedError) as exc:
+    except DependencyError:
+        # AES encryption: pypdf needs the `cryptography` package to open it. Cities
+        # refuse secured PDFs anyway, so the useful answer is to say so.
+        return PdfText(
+            name=name, problem="encrypted; cities ask for PDFs that are not secured"
+        )
+    except Exception as exc:
+        # Deliberately broad: this parses untrusted files, and a damaged PDF can fail
+        # anywhere inside pypdf. One bad file must not sink the whole report.
         return PdfText(name=name, problem=f"could not be read ({type(exc).__name__})")
     pdf = PdfText(name=name, pages=pages, warnings=warnings)
     if not pdf.has_text:
@@ -240,11 +267,10 @@ def snippet(text: str, match: re.Match[str]) -> str:
 
 
 def find_kind(kind: str, docs: DocumentRules, files: list[PdfText]) -> list[Evidence]:
-    patterns = docs.compiled(kind)
     evidence: list[Evidence] = []
 
     def search(text: str, file: str, page: int | None) -> None:
-        for pattern in patterns:
+        for pattern in docs.compiled(kind, file_name=page is None):
             if match := pattern.search(text):
                 evidence.append(
                     Evidence(file=file, page=page, text=snippet(text, match))
@@ -256,24 +282,28 @@ def find_kind(kind: str, docs: DocumentRules, files: list[PdfText]) -> list[Evid
             continue
         search(file_name_text(pdf.name), pdf.name, None)
         for number, text in enumerate(pdf.pages, start=1):
-            search(text, pdf.name, number)
+            if not docs.is_list_page(text):
+                search(text, pdf.name, number)
     return evidence[:MAX_EVIDENCE]
 
 
 def check_item(
     entry: ChecklistEntry, docs: DocumentRules, files: list[PdfText]
 ) -> PackageItem:
-    kinds = docs.kinds_for(entry.id)
+    groups = docs.needs(entry.id)
     base = dict(id=entry.id, item=entry.item, status=entry.status)
-    if not kinds:
+    if not groups:
         return PackageItem(**base, result="check_manually")
     found, missing = [], []
-    for kind in kinds:
-        label = docs.kinds[kind].label
-        if evidence := find_kind(kind, docs, files):
-            found.append(KindResult(kind=kind, label=label, evidence=evidence))
-        else:
-            missing.append(label)
+    for group in groups:
+        hits = [
+            KindResult(kind=kind, label=docs.kinds[kind].label, evidence=evidence)
+            for kind in group
+            if (evidence := find_kind(kind, docs, files))
+        ]
+        found += hits
+        if not hits:
+            missing.append(" or ".join(docs.kinds[kind].label for kind in group))
     result: ItemResult = (
         "found" if not missing else "partly_found" if found else "not_found"
     )
@@ -289,12 +319,19 @@ NO_CHECKLIST = {
 def check_package(
     decision: Decision, files: list[PdfText], docs: DocumentRules
 ) -> PackageReport:
-    summaries = [
-        FileSummary(
-            name=f.name, pages=len(f.pages), problem=f.problem, warnings=f.warnings
+    summaries = []
+    for f in files:
+        warnings = list(f.warnings)
+        if lists := [str(n) for n, t in enumerate(f.pages, 1) if docs.is_list_page(t)]:
+            warnings.append(
+                f"page {', '.join(lists)} only lists documents, so names on it "
+                "were not counted"
+            )
+        summaries.append(
+            FileSummary(
+                name=f.name, pages=len(f.pages), problem=f.problem, warnings=warnings
+            )
         )
-        for f in files
-    ]
     if decision.verdict in NO_CHECKLIST:
         return PackageReport(
             verdict=decision.verdict,

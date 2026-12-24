@@ -15,21 +15,29 @@ Or give the facts yourself (no LLM involved):
 """
 
 import argparse
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError
 
-from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
+from permit_helper.engine import (
+    ChecklistStatus,
+    Citation,
+    Decision,
+    Job,
+    Verdict,
+    decide,
+)
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
 from permit_helper.intake import (
     DEFAULT_MODEL,
+    MODEL_ENV,
     Assessment,
     CredentialsError,
     IntakeError,
     assess,
+    configured_model,
 )
 from permit_helper.package import (
     DocumentRules,
@@ -55,6 +63,16 @@ def parse_value(field: str, raw: str) -> Any:
     if raw.lower() in ("false", "no"):
         return False
     return raw  # pydantic converts numbers and enum values
+
+
+def source_lines(citations: list[Citation]) -> list[str]:
+    """Each distinct page once, without quotes (the JSON API and web page have those)."""
+    return list(
+        dict.fromkeys(
+            f"    {c.publisher}, {c.title} (checked {c.last_checked}) {c.url}"
+            for c in citations
+        )
+    )
 
 
 def format_decision(d: Decision) -> str:
@@ -88,8 +106,11 @@ def format_decision(d: Decision) -> str:
             )
             extra = f" (depends on: {', '.join(e.depends_on)})" if e.depends_on else ""
             lines.append(f"  {mark} {e.item}{extra}")
+        lines.append("Checklist sources:")
+        lines += source_lines([c for e in d.checklist for c in e.citations])
     for n in d.city_notes:
         lines.append(f"Note: {n.text}")
+        lines += source_lines(n.citations)
     lines.append(f"Disclaimer: {d.disclaimer}")
     return "\n".join(lines)
 
@@ -103,13 +124,17 @@ def format_assessment(a: Assessment) -> str:
             stated = f" (you said {f.stated_as})" if f.stated_as else ""
             lines.append(f'  {f.field} = {value}{stated}   <- "{f.evidence}"')
     if intake.rejected:
-        lines.append("Not used (the engine will ask instead):")
+        lines.append("Not used (the engine asks for these if they matter):")
         for r in intake.rejected:
             lines.append(f'  {r.field}: {r.reason}   <- "{r.evidence}"')
     for job in intake.other_jobs:
         lines.append(f"Also mentioned, check it separately: {job}")
     if a.decision is None:
         lines.append(f"CAN'T ASSESS: {intake.cannot_assess}")
+        lines.append(
+            "Not legal advice. Confirm permit requirements with your city's building "
+            "department."
+        )
     else:
         lines.append("")
         lines.append(format_decision(a.decision))
@@ -124,8 +149,8 @@ def ask_main(argv: list[str]) -> int:
     parser.add_argument("description", help="the job, in your own words")
     parser.add_argument(
         "--model",
-        default=os.environ.get("PERMIT_HELPER_MODEL", DEFAULT_MODEL),
-        help=f"Claude model for extraction (default {DEFAULT_MODEL})",
+        default=configured_model(),
+        help=f"Claude model for extraction (default ${MODEL_ENV}, else {DEFAULT_MODEL})",
     )
     args = parser.parse_args(argv)
 
