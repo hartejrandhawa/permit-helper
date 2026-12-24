@@ -21,7 +21,14 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
+from permit_helper.engine import (
+    ChecklistStatus,
+    Citation,
+    Decision,
+    Job,
+    Verdict,
+    decide,
+)
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
 from permit_helper.intake import (
     DEFAULT_MODEL,
@@ -58,6 +65,16 @@ def parse_value(field: str, raw: str) -> Any:
     return raw  # pydantic converts numbers and enum values
 
 
+def source_lines(citations: list[Citation]) -> list[str]:
+    """Each distinct page once, without quotes (the JSON API and web page have those)."""
+    return list(
+        dict.fromkeys(
+            f"    {c.publisher}, {c.title} (checked {c.last_checked}) {c.url}"
+            for c in citations
+        )
+    )
+
+
 def format_decision(d: Decision) -> str:
     lines = [f"{VERDICT_TEXT[d.verdict]}"]
     if d.rule_id:
@@ -89,8 +106,11 @@ def format_decision(d: Decision) -> str:
             )
             extra = f" (depends on: {', '.join(e.depends_on)})" if e.depends_on else ""
             lines.append(f"  {mark} {e.item}{extra}")
+        lines.append("Checklist sources:")
+        lines += source_lines([c for e in d.checklist for c in e.citations])
     for n in d.city_notes:
         lines.append(f"Note: {n.text}")
+        lines += source_lines(n.citations)
     lines.append(f"Disclaimer: {d.disclaimer}")
     return "\n".join(lines)
 
@@ -111,6 +131,10 @@ def format_assessment(a: Assessment) -> str:
         lines.append(f"Also mentioned, check it separately: {job}")
     if a.decision is None:
         lines.append(f"CAN'T ASSESS: {intake.cannot_assess}")
+        lines.append(
+            "Not legal advice. Confirm permit requirements with your city's building "
+            "department."
+        )
     else:
         lines.append("")
         lines.append(format_decision(a.decision))
