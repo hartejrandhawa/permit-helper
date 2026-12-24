@@ -32,6 +32,7 @@ from permit_helper.engine import (
 from permit_helper.fields import (
     FIELD_QUESTIONS,
     JOB_FIELDS,
+    SCOPE_ITEM_LABELS,
     AccessoryKind,
     City,
     DemolitionTarget,
@@ -164,6 +165,8 @@ class PackageResponse(BaseModel):
 
 
 def label(value: str) -> str:
+    if value in SCOPE_ITEM_LABELS:
+        return SCOPE_ITEM_LABELS[ScopeItem(value)]
     return value.replace("_", " ").capitalize()
 
 

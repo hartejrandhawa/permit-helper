@@ -55,6 +55,7 @@ YesNoField = Literal[
     "hvac_changes",
     "excavation_or_underpinning",
     "replacement_building_planned",
+    "single_unit_house",
 ]
 MeasureField = Literal[
     "deck_height", "area", "length", "width", "storeys", "building_storeys"

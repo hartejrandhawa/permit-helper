@@ -45,6 +45,10 @@ about that size. Without it these cases would be `unclear`.
 - ontario.ca returns HTTP 403 to automated fetches; these pages were read in a browser.
 
 ### Toronto
+- **Work outside the listed kinds** (wood stoves, fireplaces, chimneys, backwater
+  valves, solar and more): Toronto requires permits for many of these, but v1 has no
+  rules for them, so any such work makes the answer `unclear`. The same applies in
+  Mississauga and Brampton.
 - **Demolition without a replacement building**: no published checklist. The city
   says to contact the district office. The same applies to accessory-building
   demolition.

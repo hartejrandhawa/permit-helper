@@ -156,12 +156,17 @@ All measurements are metric. The intake step converts feet/inches to metres
 | Field | Type | Meaning |
 |---|---|---|
 | `scope_items` | list of enum | One or more of the values below |
+| `single_unit_house` | bool | The building is a house with one dwelling unit (Toronto's window/door exemption depends on it) |
+
+What each value means in words is in `SCOPE_ITEM_LABELS` (`fields.py`), which both the
+web form and the LLM prompt use. `other_work` is work no rule covers, such as a wood
+stove: it makes the answer `unclear` instead of being dropped.
 
 `scope_items` values: `structural_change`, `non_structural_partition_change`,
 `new_or_enlarged_opening`, `plumbing_add_or_relocate_fixture`,
 `plumbing_replace_fixture_same_location`, `hvac_alter_system_or_ducts`,
 `furnace_or_ac_like_for_like_replacement`, `window_door_same_size_replacement`,
-`cabinetry`, `painting_or_decorating`, `flooring`, `insulation`.
+`cabinetry`, `painting_or_decorating`, `flooring`, `insulation`, `other_work`.
 
 ### `demolition`
 | Field | Type | Meaning |

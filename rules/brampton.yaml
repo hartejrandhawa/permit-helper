@@ -290,6 +290,15 @@ job_types:
         sources:
           - {source: bra-why-permit, quote: "altering heating, ventilation or other regulated building systems"}
 
+      - id: bra-int-other-work
+        when: {scope_items: {contains_any: [other_work]}}
+        outcome: unclear
+        sources:
+          - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list"}
+          - {source: bra-why-permit, quote: "If you are unsure whether your project requires a building permit, contact the City of Brampton Building Division before starting work."}
+        unclear_reason: >-
+          Part of this job is work this tool has no rule for, so check that part with the city.
+
       - id: bra-int-silent
         when:
           scope_items:

@@ -367,6 +367,27 @@ job_types:
         sources:
           - {source: tor-when-permit, quote: "Install or modify heating and or plumbing systems"}
 
+      - id: tor-int-window-multi-unit
+        when:
+          scope_items: {contains_any: [window_door_same_size_replacement]}
+          single_unit_house: {eq: false}
+        outcome: permit_required
+        sources:
+          - {source: tor-when-permit, quote: "Replacing windows or doors in buildings other than a detached house, semi-detached house, or row house containing a single dwelling unit"}
+        note: "Toronto exempts same-size window and door replacement only in a house with a single dwelling unit."
+
+      - id: tor-int-other-work
+        when: {scope_items: {contains_any: [other_work]}}
+        outcome: unclear
+        sources:
+          - {source: tor-when-permit, quote: "Install a wood burning stove or fireplace"}
+          - {source: tor-when-permit, quote: "Install a backwater valve"}
+          - {source: tor-when-permit, quote: "The list is not exhaustive."}
+        unclear_reason: >-
+          Part of this job is work this tool has no rule for. Toronto's list of permit work goes
+          beyond the kinds covered here (for example wood stoves, fireplaces, chimneys and backwater
+          valves), so check that part with the city.
+
       - id: tor-int-silent
         when: {scope_items: {contains_any: [painting_or_decorating, flooring]}}
         outcome: unclear
@@ -392,7 +413,7 @@ job_types:
           - {source: tor-when-permit, quote: "there is no change to the location or size of the window or door opening"}
           - {source: tor-when-permit, quote: "Installation of cabinetry and millwork."}
           - {source: tor-when-permit, quote: "Adding or replacing insulation"}
-        note: "Window/door replacement is exempt only if the opening's size, location and structural support are unchanged and no new exit is created."
+        note: "Window/door replacement is exempt only in a house with a single dwelling unit, and only if the opening's size, location and structural support are unchanged and no new exit is created."
 
     checklist:
       - id: tor-int-application
