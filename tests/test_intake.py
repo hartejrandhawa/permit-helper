@@ -93,6 +93,11 @@ def m(field, value, unit, evidence, extra_inches=0):
     )
 
 
+@pytest.fixture(autouse=True)
+def default_model(monkeypatch):
+    monkeypatch.delenv("PERMIT_HELPER_MODEL", raising=False)
+
+
 def run(book, description, extraction, **client_kwargs):
     client = FakeClient(extraction, **client_kwargs)
     return assess(description, client, book), client
@@ -590,6 +595,12 @@ def test_problems_with_unused_facts_are_not_reported(book):
 def test_prompt_explains_every_scope_item():
     for item in ScopeItem:
         assert f"- {item.value}: " in SYSTEM_PROMPT
+
+
+def test_model_setting_applies_wherever_it_is_not_overridden(book, monkeypatch):
+    monkeypatch.setenv("PERMIT_HELPER_MODEL", "claude-test-model")
+    _, client = run(book, "A deck", ex())
+    assert client.calls[0]["model"] == "claude-test-model"
 
 
 def test_one_footprint_side_is_not_enough(book):

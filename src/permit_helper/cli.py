@@ -15,7 +15,6 @@ Or give the facts yourself (no LLM involved):
 """
 
 import argparse
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,10 +25,12 @@ from permit_helper.engine import ChecklistStatus, Decision, Job, Verdict, decide
 from permit_helper.fields import LIST_FIELDS, City, JobFields, JobType
 from permit_helper.intake import (
     DEFAULT_MODEL,
+    MODEL_ENV,
     Assessment,
     CredentialsError,
     IntakeError,
     assess,
+    configured_model,
 )
 from permit_helper.package import (
     DocumentRules,
@@ -124,8 +125,8 @@ def ask_main(argv: list[str]) -> int:
     parser.add_argument("description", help="the job, in your own words")
     parser.add_argument(
         "--model",
-        default=os.environ.get("PERMIT_HELPER_MODEL", DEFAULT_MODEL),
-        help=f"Claude model for extraction (default {DEFAULT_MODEL})",
+        default=configured_model(),
+        help=f"Claude model for extraction (default ${MODEL_ENV}, else {DEFAULT_MODEL})",
     )
     args = parser.parse_args(argv)
 

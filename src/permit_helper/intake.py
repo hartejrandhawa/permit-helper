@@ -14,6 +14,7 @@ it has evidence quotes, raw units and "not_stated" sentinels, and no nullable fi
 """
 
 import math
+import os
 import re
 import unicodedata
 from collections.abc import Callable
@@ -33,7 +34,8 @@ from permit_helper.fields import (
 )
 from permit_helper.rules import RuleBook
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
+MODEL_ENV = "PERMIT_HELPER_MODEL"
 MAX_DESCRIPTION_CHARS = 4000
 NOT_STATED = "not_stated"
 # Server-side fallback: if the model declines for policy reasons, the API retries on
@@ -243,6 +245,12 @@ class MessagesClient(Protocol):
 # --------------------------------------------------------------------------------
 
 
+def configured_model() -> str:
+    """The model to use: PERMIT_HELPER_MODEL if set, else the default. Shared by the
+    CLI and the web app so the setting means the same thing in both."""
+    return os.environ.get(MODEL_ENV) or DEFAULT_MODEL
+
+
 def extract(
     description: str, client: MessagesClient, model: str = DEFAULT_MODEL
 ) -> tuple[Extraction, str]:
@@ -292,9 +300,10 @@ def assess(
     description: str,
     client: MessagesClient,
     book: RuleBook,
-    model: str = DEFAULT_MODEL,
+    model: str | None = None,
 ) -> Assessment:
     """Description in, decision out: Claude extracts, the engine decides."""
+    model = model or configured_model()
     description = description.strip()
     if not description:
         raise IntakeError("The description is empty.")
