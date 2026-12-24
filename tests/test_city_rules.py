@@ -345,6 +345,12 @@ def test_brampton_second_unit_checklist(book):
     assert "bra-bsmt-schedule-a" not in items
 
 
+def test_brampton_house_demolition_needs_the_plans_its_form_asks_for(book):
+    items = checklist_ids(book, "brampton", "demolition", demo("whole_house"))
+    assert items["bra-demo-location-plan"] is ChecklistStatus.REQUIRED
+    assert items["bra-demo-site-plan"] is ChecklistStatus.REQUIRED
+
+
 def test_brampton_basement_finish_checklist(book):
     items = checklist_ids(book, "brampton", "basement", bsmt())
     assert items["bra-bsmt-schedule-a"] is ChecklistStatus.REQUIRED

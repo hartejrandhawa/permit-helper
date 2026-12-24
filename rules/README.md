@@ -2,7 +2,7 @@
 
 This folder is the only place where permit decisions live. The LLM never decides
 whether a permit is needed: it only fills in the job fields listed below, and the
-rules engine (M1) applies these files to those fields.
+rules engine applies these files to those fields.
 
 | File | What it holds |
 |---|---|
@@ -29,7 +29,7 @@ Gaps and things we could not confirm are listed in [`docs/research-gaps.md`](../
 6. Zoning (setbacks, coverage, height limits) is out of scope: a job that needs no
    building permit must still comply with the zoning by-law, and answers say so.
 
-## Evaluation order (implemented in M1)
+## Evaluation order
 
 For a given city and job type:
 

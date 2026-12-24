@@ -331,8 +331,14 @@ job_types:
         item: "HVAC information per Toronto's Residential Mechanical (HVAC) Guide"
         when: {hvac_changes: {eq: true}}
         sources:
-          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement."}
+          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement"}
         note: "The HVAC guide itself was not reviewed for this tool; check it for the exact documents."
+      - id: tor-bsmt-party-wall
+        item: "Permits for all properties sharing an affected party wall"
+        situational: true
+        sources:
+          - {source: tor-interior, quote: "If a party wall is involved in your project a building permit must be issued for all the properties separated by the party wall(s)."}
+        note: "For example when underpinning a wall shared with the house next door."
       - id: tor-bsmt-engineering
         item: "Assumption of Responsibility for Engineering Content Form"
         situational: true
@@ -424,7 +430,7 @@ job_types:
         item: "HVAC information per Toronto's Residential Mechanical (HVAC) Guide"
         when: {scope_items: {contains_any: [hvac_alter_system_or_ducts]}}
         sources:
-          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement."}
+          - {source: tor-interior, quote: "If your project includes an HVAC elements please review the Residential Mechanical (HVAC) Guide for additional requirement"}
         note: "The HVAC guide itself was not reviewed for this tool; check it for the exact documents."
       - id: tor-int-party-wall
         item: "Permits for all properties sharing an affected party wall"

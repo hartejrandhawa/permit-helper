@@ -1,6 +1,7 @@
 # Research gaps and judgement calls
 
-M0 research: December 16–17, 2026. Everything in `rules/` comes from official city
+Research: December 16–17, 2026. City pages and PDFs re-checked December 22, 2026: every
+quote was compared with the live page by script. Everything in `rules/` comes from official city
 pages and Ontario's Building Code Act / Building Code. This file lists what could
 **not** be confirmed, and every place where the rules apply a reading rather than a
 direct statement, so a reviewer can check them.
@@ -72,6 +73,9 @@ about that size. Without it these cases would be `unclear`.
 - The Interior-Alterations PDF (2020) still cites the old O. Reg. 332/12.
 
 ### Brampton
+- **House demolition**: the package's cover list asks for a survey; the Supporting
+  Documentation form inside it also asks for a location plan and a site plan. All three
+  are on the checklist.
 - **Non-structural partition walls, same-location fixture replacement, flooring,
   insulation**: not addressed → `unclear`.
 - The "Minor Interior Alterations" package is listed on the homeowners page with no

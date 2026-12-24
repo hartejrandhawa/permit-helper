@@ -298,6 +298,7 @@ items:
   tor-bsmt-site-plan: {any_of: [site_plan, survey]}
   tor-bsmt-plumbing-data-sheet: plumbing_data_sheet
   tor-bsmt-hvac-guide: hvac
+  tor-bsmt-party-wall: manual  # permits for neighbouring properties
   tor-bsmt-engineering: engineering_responsibility
   tor-int-application: application_form
   tor-int-schedule-1: schedule_1
@@ -376,6 +377,7 @@ items:
   bra-bsmt-applicable-law: applicable_law
   bra-bsmt-schedule-a: basement_finish_declaration
   bra-bsmt-plans: floor_plan
+  bra-bsmt-condo: condo_permission
   bra-bsmt-water-pipe: water_pipe_sizing
   bra-bsmt-legal-survey: survey
   bra-bsmt-site-plan: site_plan
@@ -391,12 +393,15 @@ items:
   bra-int-elevations: elevations
   bra-int-sections: sections
   bra-int-hvac-calcs: hvac
+  bra-int-condo: condo_permission
   bra-demo-application: application_form
   bra-demo-building-data: building_data
   bra-demo-applicable-law: applicable_law
   bra-demo-financial: financial_contribution
   bra-demo-photo: photograph
   bra-demo-survey: survey
+  bra-demo-location-plan: location_plan
+  bra-demo-site-plan: site_plan
   bra-demo-replacement-proof: manual  # the other permit's application; indistinguishable from this one
   bra-demo-other-proof: manual  # one of several possible approvals or reports
   bra-demo-separate-application: manual  # a separate application, not part of this package

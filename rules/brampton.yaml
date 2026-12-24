@@ -9,7 +9,7 @@ notes:
     sources: [{source: bra-pkg-deck, quote: "Application form “Permit to Construct or Demolish” (No longer required. Will be part of your Brampton Portal submission)"}]
   - text: "The examples on Brampton's permit page are general guidance, not a complete list. If unsure, contact the Building Division before starting work."
     sources:
-      - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list."}
+      - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list"}
       - {source: bra-why-permit, quote: "If you are unsure whether your project requires a building permit, contact the City of Brampton Building Division before starting work."}
 
 job_types:
@@ -44,7 +44,7 @@ job_types:
         sources:
           - {source: bra-decks, quote: "A deck, porch or patio that is less than 0.6 metres (2 feet) above the ground and is not attached to the house"}
           - {source: bra-decks, quote: "does not require a building permit."}
-          - {source: bra-why-permit, quote: "decks under 0.6 meters (2 feet) in height and not connected to a building."}
+          - {source: bra-why-permit, quote: "decks under 0.6 meters (2 feet) in height and not connected to a building"}
         note: "The deck must still meet the Zoning By-law requirements for setbacks and permitted encroachments."
 
     checklist:
@@ -118,7 +118,7 @@ job_types:
           storeys: {lte: 1}
         outcome: permit_not_required
         sources:
-          - {source: bra-why-permit, quote: "storage sheds under 15 square meters."}
+          - {source: bra-why-permit, quote: "storage sheds under 15 square meters"}
         note: >-
           Zoning still applies. Brampton's zoning page sets limits such as: an individual accessory
           structure cannot exceed 15 m², two structures may total no more than 20 m², at least
@@ -130,7 +130,7 @@ job_types:
           area_m2: {gte: 10}
         outcome: permit_required
         sources:
-          - {source: bra-why-permit, quote: "storage sheds under 15 square meters."}
+          - {source: bra-why-permit, quote: "storage sheds under 15 square meters"}
           - {source: bra-sheds, quote: "A Building Permit is also required for any other type of accessory building (gazebos, pool change rooms, cabanas, etc.)"}
           - {source: bra-sheds, quote: "having an area of 10 square metres or greater."}
         conflict_note: >-
@@ -215,6 +215,12 @@ job_types:
           - {source: bra-pkg-basement, quote: "location of smoke alarms(s)"}
           - {source: bra-pkg-basement, quote: "show the location of existing supply air registers and return air grilles and new supply air registers and return air grilles"}
         note: "Brampton's basement-finish package is not to be used for a second unit."
+      - id: bra-bsmt-condo
+        item: "Notice of Permission to Construct (condominium common element)"
+        when: {creates_new_unit: {eq: false}}
+        situational: true
+        sources: [{source: bra-pkg-basement, quote: "Where a permit is to be issued for construction within a common element of a registered condominium a Notice of Permission"}]
+        note: "Only for work within a registered condominium's common element."
       # --- second unit
       - id: bra-bsmt-water-pipe
         item: "Water Pipe Sizing Data Sheet – Two Dwelling Units"
@@ -264,7 +270,7 @@ job_types:
         when: {scope_items: {contains_any: [new_or_enlarged_opening]}}
         outcome: permit_required
         sources:
-          - {source: bra-why-permit, quote: "door and window replacements that match the existing size."}
+          - {source: bra-why-permit, quote: "door and window replacements that match the existing size"}
           - {source: bra-why-permit, quote: "constructing or altering structural components"}
           - {source: bra-pkg-alteration, quote: "Size, type (material), spacing and location of all structural members including beams, lintels, columns, joists, bearing walls and"}
         conflict_note: >-
@@ -294,7 +300,7 @@ job_types:
               - insulation
         outcome: unclear
         sources:
-          - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list."}
+          - {source: bra-why-permit, quote: "The examples above are provided for general guidance and are not a complete list"}
         unclear_reason: >-
           Brampton's permit page does not address non-structural partition walls, replacing plumbing
           fixtures in the same location, flooring or insulation.
@@ -310,7 +316,7 @@ job_types:
         outcome: permit_not_required
         sources:
           - {source: bra-why-permit, quote: "replace an existing forced air furnace or air conditioner where there are no alterations to the existing duct work"}
-          - {source: bra-why-permit, quote: "door and window replacements that match the existing size."}
+          - {source: bra-why-permit, quote: "door and window replacements that match the existing size"}
           - {source: bra-why-permit, quote: "install kitchen or bathroom cupboards without changes to the existing plumbing"}
           - {source: bra-why-permit, quote: "paint or decorate rooms"}
 
@@ -345,6 +351,12 @@ job_types:
         sources:
           - {source: bra-pkg-alteration, quote: "Provide a copy of heat loss and ventilation calculations."}
           - {source: bra-pkg-alteration, quote: "Provide a copy of a heating system floor plan showing the location and size of new ductwork"}
+
+      - id: bra-int-condo
+        item: "Notice of Permission to Construct (condominium common element)"
+        situational: true
+        sources: [{source: bra-pkg-alteration, quote: "Where a permit is to be issued for construction within a common element of a registered condominium a Notice of Permission to"}]
+        note: "Only for work within a registered condominium's common element."
 
   # ================================================================= DEMOLITION
   demolition:
@@ -398,6 +410,16 @@ job_types:
         item: "Existing property survey designating the building(s) to be demolished (8.5\"x14\")"
         when: {demolition_target: {eq: whole_house}}
         sources: [{source: bra-pkg-demolition, quote: "A copy of the existing property survey indicating title of plan, north arrow, street(s) abutting the property"}]
+      - id: bra-demo-location-plan
+        item: "Location plan designating the site area (8.5\"x11\" or 8.5\"x14\")"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "LOCATION PLAN designating the site area"}]
+        note: "Asked for by the Supporting Documentation form inside the package; the package's cover list does not mention it."
+      - id: bra-demo-site-plan
+        item: "Site plan clearly designating the dwelling unit to be demolished"
+        when: {demolition_target: {eq: whole_house}}
+        sources: [{source: bra-pkg-demolition, quote: "SITE PLAN clearly designating the dwelling unit to be demolished"}]
+        note: "Asked for by the Supporting Documentation form inside the package; the package's cover list asks only for the survey."
       - id: bra-demo-replacement-proof
         item: "Copy of the permit application for the replacement dwelling unit"
         when:
