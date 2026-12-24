@@ -103,7 +103,7 @@ def format_assessment(a: Assessment) -> str:
             stated = f" (you said {f.stated_as})" if f.stated_as else ""
             lines.append(f'  {f.field} = {value}{stated}   <- "{f.evidence}"')
     if intake.rejected:
-        lines.append("Not used (the engine will ask instead):")
+        lines.append("Not used (the engine asks for these if they matter):")
         for r in intake.rejected:
             lines.append(f'  {r.field}: {r.reason}   <- "{r.evidence}"')
     for job in intake.other_jobs:

@@ -226,6 +226,13 @@ def test_area_in_square_feet(api):
             {"field": "height_above_grade_m", "value": "tall", "unit": "m"},
             "is not a valid answer",
         ),
+        *(
+            (
+                {"field": "height_above_grade_m", "value": value, "unit": "m"},
+                "is not a valid answer",
+            )
+            for value in ("inf", "nan", "1e40", -1)
+        ),
         ({"field": "covered", "value": True, "unit": "m"}, "takes no unit"),
         ({"field": "city", "value": "vaughan"}, "is not a valid answer"),
         ({"field": "storeys", "value": 0}, "storeys"),
@@ -239,6 +246,31 @@ def test_bad_answers_are_rejected(api, answer, message):
     )
     assert response.status_code == 422
     assert message in response.json()["detail"]
+
+
+def test_infinite_known_fields_are_rejected(api):
+    response = api.post(
+        "/api/decide",
+        json={
+            "city": "toronto",
+            "job_type": "deck",
+            "fields": {"height_above_grade_m": "inf"},
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_work_types_are_described_in_plain_words(api):
+    options = api.get("/api/vocabulary").json()["fields"]["scope_items"]["options"]
+    labels = {o["value"]: o["label"] for o in options}
+    assert labels["other_work"].startswith("Anything else")
+    assert "load-bearing" in labels["structural_change"]
+
+
+def test_checklist_items_carry_their_sources(api):
+    body = api.post("/api/decide", json=TORONTO_DECK).json()
+    for entry in body["decision"]["checklist"]:
+        assert entry["citations"][0]["url"].startswith("https://www.toronto.ca/")
 
 
 # ------------------------------------------------------------------ /api/package
