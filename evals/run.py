@@ -227,7 +227,8 @@ def run_all(
 
 
 def percent(part: int, whole: int) -> str:
-    return f"{part}/{whole} ({part / whole:.0%})" if whole else "0/0"
+    # Rounded down, so 204/205 can't be shown as 100%.
+    return f"{part}/{whole} ({100 * part // whole}%)" if whole else "0/0"
 
 
 def cost(results: list[Result], model: str) -> float | None:

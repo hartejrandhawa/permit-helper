@@ -24,6 +24,7 @@ from evals.run import (
     label_problems,
     load_scenarios,
     main,
+    percent,
     run_all,
     summary,
 )
@@ -287,6 +288,12 @@ def test_a_failing_first_call_stops_the_run(book):
     with pytest.raises(SystemExit, match="nothing else was sent"):
         run_all(scenarios, client, book, "claude-opus-5-6", workers=2)
     assert client.calls == 1
+
+
+def test_a_miss_is_never_rounded_away():
+    assert percent(204, 205) == "204/205 (99%)"
+    assert percent(205, 205) == "205/205 (100%)"
+    assert percent(0, 0) == "0/0"
 
 
 def test_cost_is_not_guessed():
