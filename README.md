@@ -7,9 +7,9 @@ what's missing from the PDFs you plan to submit.
 Contractors have to piece this together from city pages that word their limits
 differently. Here, each permit decision quotes the official page behind it.
 
-![Checking a Toronto deck, then an application package](docs/demo.gif)
+![Describing a Toronto deck, then checking an application package](docs/demo.gif)
 
-*The demo uses the "no AI" path: pick the city and job, answer the questions, upload PDFs.*
+*Claude reads the description, the rules decide, then three sample PDFs are checked against the list.*
 
 > Not legal advice. Confirm with the city's building department before starting work.
 
@@ -100,8 +100,22 @@ The script reports right answers, facts read correctly, facts nobody stated, and
 wrong "no permit needed" answers. That last one is counted separately because it's the
 mistake that could get someone fined.
 
-**Not measured yet.** The scenarios have only been run against a stand-in for Claude,
-which tests the code and not the model. Results will go here after the first real run.
+First run, 2026-12-26, Claude Opus 5.6 ([full results](evals/results.json)):
+
+| Measure | Result |
+|---|---|
+| Right answer | 46 of 47 |
+| Wrong "no permit needed" | 0 |
+| Facts read correctly | 204 of 205 |
+| Facts nobody stated | 0 |
+| Cost and speed | $1.01 for the run, median 2.2 s per answer |
+
+**The miss:** a basement underpinning job that says "no walls moving". Claude didn't
+record whether the structure changes, so the tool asked instead of answering "permit
+required".
+
+**What this doesn't show:** it's one run, and the scenarios were written for this project,
+not collected from contractors. Real descriptions will be messier.
 
 ## Tests
 
