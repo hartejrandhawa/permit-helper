@@ -414,6 +414,10 @@ def test_absurd_numbers_are_rejected_not_crashed_on(book, value):
         ("2 1/2 ft", {"2.5"}),
         ("2½ feet", {"2.5"}),
         ("two and a half feet", {"2.5"}),
+        ("a foot and a half off the ground", {"1.5"}),
+        ("2 feet and a half", {"2.5"}),  # not 2: the half must not be dropped
+        ("10 ft and a half bath", {"10"}),
+        ("zero and a half", {"0.5"}),
         ("15 m²", {"15"}),
         ("one-storey", {"1"}),
         (".5 m", {"0.5"}),

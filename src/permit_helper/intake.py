@@ -373,7 +373,7 @@ def normalize(text: str) -> str:
 
 
 def numbers_in(text: str) -> set[Decimal]:
-    """Every number a quote states: 12, 1,200, 2.5, 2 1/2, 2½, "two", "two and a half"."""
+    """Every number a quote states: 12, 1,200, 2.5, 2 1/2, 2½, "two", "a foot and a half"."""
     text = re.sub(
         r"[¼-¾⅐-⅞]",
         lambda c: " " + unicodedata.normalize("NFKC", c[0]).replace("⁄", "/"),
@@ -390,13 +390,18 @@ def numbers_in(text: str) -> set[Decimal]:
         return " "
 
     def and_a_half(found: re.Match[str]) -> str:
-        whole = NUMBER_WORDS.get(found[1]) or Decimal(found[1])
+        words = NUMBER_WORDS | {"a": Decimal(1)}
+        whole = words[found[1]] if found[1] in words else Decimal(found[1])
         numbers.add(whole + Decimal("0.5"))
-        return " "
+        return f" {found[2] or ''} "
 
     text = re.sub(r"(?:(\d+)[ -]+)?(\d+)/(\d+)", fraction, text)
+    # Also "a foot and a half" and "2 feet and a half", but not "10 ft and a half bath".
     text = re.sub(
-        rf"\b(\d+|{'|'.join(NUMBER_WORDS)})[ -]and[ -]a[ -]half\b", and_a_half, text
+        rf"\b(\d+|a|{'|'.join(NUMBER_WORDS)})[ -]((?:foot|feet|ft|met(?:re|er)s?|m)[ -])?"
+        r"and[ -]a[ -]half\b(?![ -]bath)",
+        and_a_half,
+        text,
     )
     for token in re.findall(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+", text):
         numbers.add(Decimal(token.replace(",", "")))
