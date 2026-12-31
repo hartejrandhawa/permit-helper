@@ -157,3 +157,7 @@ See [`.env.example`](.env.example).
 - If Claude leaves out part of a job entirely, the code can't tell. The page shows what
   was understood so you can check it.
 - What couldn't be confirmed is listed in [`docs/research-gaps.md`](docs/research-gaps.md).
+
+## License
+
+[MIT](LICENSE)

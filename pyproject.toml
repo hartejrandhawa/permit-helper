@@ -3,8 +3,10 @@ name = "permit-helper"
 version = "0.1.0"
 description = "Tells GTA contractors whether a residential job needs a building permit, using rules sourced from official city pages."
 authors = [
-    { name = "Hartej Randhawa", email = "HartejR03@gmail.com" }
+    { name = "Hartej Randhawa" }
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.23.0",
