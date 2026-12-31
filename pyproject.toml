@@ -5,6 +5,8 @@ description = "Tells GTA contractors whether a residential job needs a building 
 authors = [
     { name = "Hartej Randhawa", email = "HartejR03@gmail.com" }
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.23.0",
